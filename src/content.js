@@ -16,9 +16,10 @@ export const site = {
 export const hero = {
   lead: 'I’m a biomedical engineer. I build and validate physiological sensing hardware.',
   sub: 'Founder and lead engineer of Astherion.',
-  oath: 'From the discipline of the oath to the frontier of space.',
+  tagline: 'Biomedical Engineer. Builder. Strategist.',
+  oath: 'From the discipline of the oath to the frontier of space. Building what medicine will become.',
   image:
-    'Illustration of a knight’s great helm that turns into a spacesuit helmet as you scroll. The eye slit opens into a reflective visor.',
+    'A figure that changes gear as you scroll: a knight, a graduate, a scientist and an astronaut.',
 }
 
 export const chapters = [
@@ -109,6 +110,7 @@ export const patches = {
     shape: 'shield',
     emblem: 'pressure',
     name: 'UT Southwestern',
+    stat: '30+ cardiac surgeries',
     kicker: 'Research Technician, Mar 2025 to Jan 2026',
     facts: [
       'Acquired real-time hemodynamic data in the operating room during 30+ cardiac surgeries for a Phase 3 trial.',
@@ -122,6 +124,7 @@ export const patches = {
     shape: 'octagon',
     emblem: 'sensor',
     name: 'Abbott',
+    stat: 'FDA QMSR, ISO 13485',
     kicker: 'Complaint Investigations Technician, Feb 2026 to present',
     facts: [
       'Contract via Talent Solutions, Alameda, CA.',
@@ -134,6 +137,7 @@ export const patches = {
     shape: 'disc',
     emblem: 'orbit',
     name: 'Astherion',
+    stat: '9,206 passing tests',
     kicker: 'Founder and lead engineer, Jun 2025 to present',
     facts: [
       'Incorporated Oct 2025. I’m the sole engineer across firmware, the iOS app and the backend.',
@@ -150,6 +154,7 @@ export const patches = {
     shape: 'diamond',
     emblem: 'band',
     name: 'Thermal controller',
+    stat: '±0.5 °C',
     kicker: 'Closed-loop control',
     facts: ['Closed-loop thermal controller holding ±0.5 °C for corneal-tissue nanofiber fabrication.'],
   },
@@ -158,6 +163,7 @@ export const patches = {
     shape: 'pennant',
     emblem: 'lobes',
     name: 'Lung volume CNN',
+    stat: '80–90% accuracy',
     kicker: 'Convolutional neural network',
     facts: [
       'CNN lung volume estimation with 80–90% accuracy across 150+ datasets, measured against clinician-reviewed ground truth.',
@@ -168,6 +174,7 @@ export const patches = {
     shape: 'pill',
     emblem: 'wave',
     name: 'Wavy',
+    stat: 'Public TestFlight beta',
     kicker: 'Solo iOS audio app',
     facts: ['Wavy is a solo iOS audio app, in public TestFlight beta.'],
   },

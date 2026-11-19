@@ -4,6 +4,7 @@ import { PatchProvider, Patch } from './Patches.jsx'
 
 // Giant type that stands behind the figure. One word per stop of the climb.
 export const GIANT = [
+  { id: 'name', word: 'Juan', line2: 'Gonzalez Flores' },
   { id: 'chronicle', word: 'Chronicle' },
   { id: 'arsenal', word: 'Arsenal' },
   { id: 'campaigns', word: 'Campaigns' },
@@ -62,8 +63,20 @@ function Stage() {
       <div className="sun" />
       <div className="giant">
         {GIANT.map((g, i) => (
-          <span key={g.id} className="giant__word" data-giant={g.id} style={{ '--len': g.word.length }} data-first={i === 0 || undefined}>
+          <span
+            key={g.id}
+            className={`giant__word${g.line2 ? ' giant__word--name' : ''}`}
+            data-giant={g.id}
+            style={{ '--len': g.line2 ? g.line2.length : g.word.length }}
+            data-first={i === 0 || undefined}
+          >
             {g.word}
+            {g.line2 && (
+              <>
+                <br />
+                {g.line2}
+              </>
+            )}
           </span>
         ))}
       </div>
@@ -93,21 +106,21 @@ export default function HomePage() {
             <section id="top" className="hero env-forge" aria-labelledby="name-h">
               <div className="copy copy--hero">
                 <p className="kicker mono">{site.location}</p>
-                <h1 id="name-h" className="display">
-                  Juan Gonzalez
-                  <br />
-                  Flores
+                <h1 id="name-h" className="vh">
+                  {site.name}
                 </h1>
+                <p className="tagline">{hero.tagline}</p>
+                <p className="oath">{hero.oath}</p>
                 <p className="lead">{hero.lead}</p>
                 <p className="sub">{hero.sub}</p>
                 <Ctas />
-                <p className="oath">{hero.oath}</p>
                 <p className="vh">{hero.image}</p>
               </div>
             </section>
 
             <section id="chronicle" className="chapter env-forge" aria-labelledby="chronicle-h">
               <div className="copy">
+                <p className="chapter__index mono" aria-hidden="true">01 / 05</p>
                 <h2 id="chronicle-h" className="chapter__title">
                   {sections.chronicle.title}
                 </h2>
@@ -136,6 +149,7 @@ export default function HomePage() {
 
             <section id="arsenal" className="chapter env-dawn" aria-labelledby="arsenal-h">
               <div className="copy">
+                <p className="chapter__index mono" aria-hidden="true">02 / 05</p>
                 <h2 id="arsenal-h" className="chapter__title">
                   {sections.arsenal.title}
                 </h2>
@@ -153,6 +167,7 @@ export default function HomePage() {
 
             <section id="campaigns" className="chapter env-atmosphere" aria-labelledby="campaigns-h">
               <div className="copy copy--wide">
+                <p className="chapter__index mono" aria-hidden="true">03 / 05</p>
                 <h2 id="campaigns-h" className="chapter__title">
                   {sections.campaigns.title}
                 </h2>
@@ -176,17 +191,18 @@ export default function HomePage() {
                   </div>
                 </div>
                 <div className="patches patches--five">
-                  <Patch patch={patches.utsw} preset="ascent" className="drift" />
-                  <Patch patch={patches.abbott} preset="ascent" className="drift" />
-                  <Patch patch={patches.thermal} preset="ascent" className="drift" />
-                  <Patch patch={patches.cnn} preset="ascent" className="drift" />
-                  <Patch patch={patches.wavy} preset="ascent" className="drift" />
+                  <Patch patch={patches.utsw} preset="ascent" />
+                  <Patch patch={patches.abbott} preset="ascent" />
+                  <Patch patch={patches.thermal} preset="ascent" />
+                  <Patch patch={patches.cnn} preset="ascent" />
+                  <Patch patch={patches.wavy} preset="ascent" />
                 </div>
               </div>
             </section>
 
             <section id="astherion" className="chapter env-orbit" aria-labelledby="astherion-h">
               <div className="copy copy--wide">
+                <p className="chapter__index mono" aria-hidden="true">04 / 05</p>
                 <h2 id="astherion-h" className="chapter__title">
                   {sections.astherion.title}
                 </h2>
@@ -205,13 +221,14 @@ export default function HomePage() {
                   </p>
                 </div>
                 <div className="patches">
-                  <Patch patch={patches.astherion} preset="orbit" className="drift" />
+                  <Patch patch={patches.astherion} preset="orbit" />
                 </div>
               </div>
             </section>
 
             <section id="frontier" className="chapter env-deep" aria-labelledby="frontier-h">
               <div className="copy copy--wide">
+                <p className="chapter__index mono" aria-hidden="true">05 / 05</p>
                 <h2 id="frontier-h" className="chapter__title" data-split>
                   {sections.frontier.title}
                 </h2>

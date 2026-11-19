@@ -16,7 +16,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)]
 
 // Story order. `morph` is the slice of the knight-to-astronaut clip each chapter scrubs through.
 const STOPS = [
-  { id: 'top', sky: 'forge', morph: [0, 0], giant: 'chronicle' },
+  { id: 'top', sky: 'forge', morph: [0, 0], giant: 'name' },
   // the knight holds through the story so far
   { id: 'chronicle', sky: 'forge', morph: [0, 0], giant: 'chronicle' },
   // knight -> graduate as the arsenal is laid out
@@ -82,9 +82,9 @@ function skyLayers(story) {
 
 function giantType() {
   const words = $$('.giant__word')
-  let active = 'chronicle'
+  let active = 'name'
   gsap.set(words, { autoAlpha: 0, yPercent: 0 })
-  gsap.set('[data-giant="chronicle"]', { autoAlpha: 1 })
+  gsap.set('[data-giant="name"]', { autoAlpha: 1 })
   const show = (id, dir) => {
     if (id === active) return
     const out = $('[data-giant="' + active + '"]')
@@ -198,7 +198,7 @@ function heroEntrance() {
   const f = presets.forge
   const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
   tl.from('.sun', { scale: 0.6, opacity: 0, duration: 1.2 }, 0)
-    .from('[data-giant="chronicle"]', { yPercent: 60, duration: 1.0, ease: 'power4.out' }, 0.15)
+    .from('[data-giant="name"]', { yPercent: 60, duration: 1.0, ease: 'power4.out' }, 0.15)
     .from('.figure', { y: -40, duration: f.duration + 0.25, ease: f.settle }, 0.35)
 }
 

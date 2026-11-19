@@ -47,7 +47,7 @@ const SHAPES = {
 }
 
 function Emblem({ type }) {
-  const p = { fill: 'none', stroke: 'var(--accent)', strokeWidth: 3, strokeLinecap: 'round', strokeLinejoin: 'round' }
+  const p = { fill: 'none', stroke: 'var(--gold)', strokeWidth: 5, strokeLinecap: 'round', strokeLinejoin: 'round' }
   switch (type) {
     case 'pressure':
       return <path {...p} d="M24 72 H38 L44 44 Q49 36 54 52 L60 80 L65 62 Q70 58 74 72 H96" />
@@ -56,15 +56,15 @@ function Emblem({ type }) {
         <g {...p}>
           <circle cx="60" cy="48" r="15" />
           <rect x="51" y="68" width="18" height="30" rx="3" />
-          <circle cx="60" cy="48" r="4" fill="var(--accent)" />
+          <circle cx="60" cy="48" r="4" fill="var(--gold)" />
         </g>
       )
     case 'orbit':
       return (
         <g {...p}>
           <ellipse cx="60" cy="60" rx="36" ry="12" transform="rotate(-22 60 60)" />
-          <circle cx="60" cy="60" r="9" fill="var(--accent)" />
-          <circle cx="90" cy="46" r="3" fill="var(--accent)" />
+          <circle cx="60" cy="60" r="9" fill="var(--gold)" />
+          <circle cx="90" cy="46" r="3" fill="var(--gold)" />
         </g>
       )
     case 'band':
@@ -113,22 +113,28 @@ function motionIsOn() {
   return typeof document !== 'undefined' && document.documentElement.getAttribute('data-motion') === 'on'
 }
 
+const isPhone = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 899px)').matches
+
 export function Patch({ patch, preset = 'ascent', className = '' }) {
   const { open, openPatch, close } = useContext(Ctx)
   const btn = useRef(null)
   const panel = useRef(null)
   const isOpen = open === patch.id
-  const [from, setFrom] = useState({ x: 0, y: 0, s: 0.3 })
   const [animate, setAnimate] = useState(false)
-  const spring = presets[preset].spring
+  const [phone, setPhone] = useState(false)
+  const spring = { type: 'spring', stiffness: 260, damping: 32, mass: 0.9 }
 
   const onOpen = () => {
-    const r = btn.current.getBoundingClientRect()
-    const cx = r.left + r.width / 2
-    const cy = r.top + r.height / 2
-    setFrom({ x: cx - window.innerWidth / 2, y: cy - window.innerHeight / 2, s: 0.25 })
     setAnimate(motionIsOn())
+    setPhone(isPhone())
     openPatch(patch.id, btn.current)
+  }
+
+  // the card's light follows the pointer
+  const onMove = (e) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`)
+    e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`)
   }
 
   useEffect(() => {
@@ -158,20 +164,26 @@ export function Patch({ patch, preset = 'ascent', className = '' }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [isOpen, close])
 
+  const from = phone ? { y: '100%' } : { x: '100%' }
   return (
     <div className={`patch-slot ${className}`} data-patch={patch.id}>
       <button
         ref={btn}
         type="button"
-        className="patch"
+        className="card"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-controls={`panel-${patch.id}`}
         onClick={onOpen}
+        onPointerMove={onMove}
       >
-        <Badge shape={patch.shape} emblem={patch.emblem} />
-        <span className="patch__name">{patch.name}</span>
-        <span className="patch__hint">Open the facts</span>
+        <span className="card__top">
+          <Icon emblem={patch.emblem} />
+          <span className="card__open" aria-hidden="true" />
+        </span>
+        <span className="card__stat">{patch.stat}</span>
+        <span className="card__name">{patch.name}</span>
+        <span className="card__kicker">{patch.kicker}</span>
       </button>
 
       <div className="panel-wrap" id={`panel-${patch.id}`} hidden={!isOpen} data-open={isOpen}>
@@ -179,12 +191,12 @@ export function Patch({ patch, preset = 'ascent', className = '' }) {
         <m.div
           key={String(isOpen)}
           ref={panel}
-          className="panel"
+          className="sheet"
           role="dialog"
           aria-modal="true"
           aria-labelledby={`h-${patch.id}`}
-          initial={isOpen && animate ? { opacity: 0, x: from.x, y: from.y, scale: from.s } : false}
-          animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+          initial={isOpen && animate ? from : false}
+          animate={{ x: 0, y: 0 }}
           transition={animate ? spring : { duration: 0 }}
         >
           <PanelBody patch={patch} onClose={close} />
@@ -194,26 +206,42 @@ export function Patch({ patch, preset = 'ascent', className = '' }) {
   )
 }
 
+function Icon({ emblem }) {
+  return (
+    <svg className="card__icon" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+      <Emblem type={emblem} />
+    </svg>
+  )
+}
+
 function PanelBody({ patch, onClose }) {
   return (
     <>
-      <h3 id={`h-${patch.id}`} className="panel__title">
+      <div className="sheet__bar">
+        <span className="sheet__grip" aria-hidden="true" />
+        <Icon emblem={patch.emblem} />
+        <button type="button" className="sheet__close" onClick={onClose}>
+          <span className="vh">Close</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M6 6 L18 18 M18 6 L6 18" />
+          </svg>
+        </button>
+      </div>
+      <p className="sheet__stat">{patch.stat}</p>
+      <h3 id={`h-${patch.id}`} className="sheet__title">
         {patch.name}
       </h3>
-      <p className="panel__kicker">{patch.kicker}</p>
-      <ul className="panel__facts">
+      <p className="sheet__kicker">{patch.kicker}</p>
+      <ul className="sheet__facts">
         {patch.facts.map((f) => (
           <li key={f}>{f}</li>
         ))}
       </ul>
       {patch.link && (
-        <a className="btn btn--ghost" href={patch.link.href}>
+        <a className="btn btn--solid sheet__link" href={patch.link.href}>
           {patch.link.label}
         </a>
       )}
-      <button type="button" className="panel__close" onClick={onClose}>
-        Close
-      </button>
     </>
   )
 }
