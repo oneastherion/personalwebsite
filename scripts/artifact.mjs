@@ -28,19 +28,21 @@ const js = readdirSync(assets).filter((f) => f.endsWith('.js')).map((f) => readF
 let css = readdirSync(assets).filter((f) => f.endsWith('.css')).map((f) => readFileSync(path.join(assets, f), 'utf8')).join('\n')
 // swap the self-hosted families for the same families from Google Fonts
 css = css
-  .replace(/@font-face\{font-family:(Bricolage|Shoulders|JetBrains Mono);[^}]*\}/g, '')
+  .replace(/@font-face\{font-family:(Bricolage|Shoulders|JetBrains Mono|Fell|Garamond);[^}]*\}/g, '')
   .replace(/"?Bricolage"?,/g, '"Bricolage Grotesque",')
   .replace(/"?Shoulders"?,/g, '"Big Shoulders Display","Big Shoulders",')
 const body = render('home').replace(/"\/(hero|scenes)\//g, '"$1/').replace(/ (srcset|sizes)="[^"]*"/gi, '')
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script')
 
-const html = `<meta name="viewport" content="width=device-width, initial-scale=1">
+const html = `<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juan Gonzalez Flores</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800;900&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=EB+Garamond:ital@0;1&display=swap">
 <script>
 (function () {
   var d = document.documentElement

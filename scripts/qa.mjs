@@ -49,7 +49,7 @@ ok('no em dashes in copy', !both.includes('—'))
 ok('no exclamation points in copy', !/!/.test(both.replace(/<!--.*?-->/g, '')))
 
 // 3. Browser checks at both widths.
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }))
+const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }))
 for (const [label, vp] of [['390', { width: 390, height: 844 }], ['1440', { width: 1440, height: 900 }]]) {
   for (const motion of ['on', 'still']) {
     const ctx = await browser.newContext({ viewport: vp, reducedMotion: motion === 'still' ? 'reduce' : 'no-preference', isMobile: label === '390', hasTouch: label === '390' })
@@ -59,7 +59,11 @@ for (const [label, vp] of [['390', { width: 390, height: 844 }], ['1440', { widt
     page.on('pageerror', (e) => errs.push(e.message))
     page.on('requestfailed', (r) => errs.push('requestfailed ' + r.url()))
     await page.goto(base + '/', { waitUntil: 'networkidle' })
-    await page.waitForTimeout(600)
+    await page.waitForTimeout(1500)
+    if (motion === 'on') {
+      const world = await page.evaluate(() => document.documentElement.classList.contains('world-on'))
+      ok(`${label}/${motion}: WebGL world is running`, world)
+    }
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     ok(`${label}/${motion}: no horizontal overflow`, overflow <= 0, String(overflow))
     // Patch panel: open by keyboard, Escape closes, focus returns.

@@ -1,15 +1,17 @@
-import { hero, hall, firstLight, thinAir, orbit, patches, deepSpace, site, sections } from '../content.js'
-import { Sky, Cluster, Rail, Ctas } from './Chrome.jsx'
-import { PatchProvider, Patch } from './Patches.jsx'
-
-// Giant type that stands behind the figure. One word per stop of the climb.
-export const GIANT = [
-  { id: 'chronicle', word: 'Chronicle' },
-  { id: 'arsenal', word: 'Arsenal' },
-  { id: 'campaigns', word: 'Campaigns' },
-  { id: 'astherion', word: 'Astherion' },
-  { id: 'frontier', word: 'Frontier' },
-]
+import {
+  hero,
+  hall,
+  firstLight,
+  thinAir,
+  orbit,
+  patches,
+  deepSpace,
+  site,
+  sections,
+} from "../content.js";
+import { Sky, Cluster, Rail, Ctas } from "./Chrome.jsx";
+import { PatchProvider, Patch } from "./Patches.jsx";
+import NAME from "../motion/namePaths.json";
 
 function Role({ org, role, place, dates, contract }) {
   return (
@@ -39,7 +41,7 @@ function Role({ org, role, place, dates, contract }) {
         </div>
       )}
     </dl>
-  )
+  );
 }
 
 function HallEntry({ e }) {
@@ -49,11 +51,34 @@ function HallEntry({ e }) {
       <p className="entry__role">{e.role}</p>
       <p className="mono entry__dates">
         {e.dates}
-        {e.place ? `, ${e.place}` : ''}
+        {e.place ? `, ${e.place}` : ""}
       </p>
       {e.text && <p>{e.text}</p>}
     </article>
-  )
+  );
+}
+
+// The name as outlines from the display face (Big Shoulders Display Black), so the camera can fly into the A.
+const NAME_GAP = NAME.em * 0.86;
+const NAME_W = Math.max(NAME.lines[0].width, NAME.lines[1].width);
+const NAME_VIEWBOX = `${-NAME_W / 2 - 40} ${-NAME.cap - 60} ${NAME_W + 80} ${NAME.cap + NAME_GAP + 120}`;
+
+function Name() {
+  const [l1, l2] = NAME.lines;
+  return (
+    <svg
+      className="intro-name"
+      viewBox={NAME_VIEWBOX}
+      preserveAspectRatio="xMidYMid meet"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <g>
+        <path d={l1.d} transform={`translate(${-l1.width / 2} 0)`} />
+        <path d={l2.d} transform={`translate(${-l2.width / 2} ${NAME_GAP})`} />
+      </g>
+    </svg>
+  );
 }
 
 function Stage() {
@@ -62,23 +87,22 @@ function Stage() {
       <canvas className="scene-canvas" />
       <canvas className="particles" />
       <div className="stage__shade" />
-      <div className="intro-name">
-        <span>Juan</span>
-        <span>Gonzalez Flores</span>
-      </div>
-      <div className="giant">
-        {GIANT.map((g) => (
-          <span key={g.id} className="giant__word" data-giant={g.id} style={{ '--len': g.word.length }}>
-            {g.word}
-          </span>
-        ))}
-      </div>
+      <Name />
     </div>
-  )
+  );
 }
 
 function SceneStill({ id }) {
-  return <img className="scene-still" src={`/scenes/${id}.webp`} width="2048" height="1152" alt="" loading="lazy" />
+  return (
+    <img
+      className="scene-still"
+      src={`/scenes/${id}.webp`}
+      width="2048"
+      height="1152"
+      alt=""
+      loading="lazy"
+    />
+  );
 }
 
 export default function HomePage() {
@@ -95,7 +119,11 @@ export default function HomePage() {
           <div className="track">
             <Stage />
 
-            <section id="top" className="hero env-forge" aria-labelledby="name-h">
+            <section
+              id="top"
+              className="hero env-forge"
+              aria-labelledby="name-h"
+            >
               <div className="copy copy--hero">
                 <p className="kicker mono">{site.location}</p>
                 <h1 id="name-h" className="vh">
@@ -110,142 +138,205 @@ export default function HomePage() {
               </div>
             </section>
 
-            <section id="chronicle" className="chapter env-forge" aria-labelledby="chronicle-h">
-              <div className="copy">
-                <SceneStill id="chronicle" />
-                <p className="chapter__index mono" aria-hidden="true">01 / 05</p>
-                <h2 id="chronicle-h" className="chapter__title">
-                  {sections.chronicle.title}
-                </h2>
-                <p className="chapter__sub">{sections.chronicle.sub}</p>
-                {hall.entries.map((e) => (
-                  <HallEntry key={e.org} e={e} />
-                ))}
-                <article className="entry">
-                  <h3 className="entry__org">{firstLight.org}</h3>
-                  <p className="entry__role">{firstLight.role}</p>
-                  <p className="mono entry__dates">
-                    {firstLight.dates}, {firstLight.place}
+            <section
+              id="chronicle"
+              className="chapter env-forge"
+              aria-labelledby="chronicle-h"
+            >
+              <SceneStill id="chronicle" />
+              <div className="copy surface surface--scroll">
+                <div className="surface__scroll">
+                  <p className="chapter__index mono" aria-hidden="true">
+                    01 / 05
                   </p>
-                </article>
-                <article className="entry">
-                  <h3 className="entry__org">{thinAir.org}</h3>
-                  <p className="entry__role">
-                    {thinAir.role}. {thinAir.contract}.
-                  </p>
-                  <p className="mono entry__dates">
-                    {thinAir.dates}, {thinAir.place}
-                  </p>
-                </article>
-              </div>
-            </section>
-
-            <section id="arsenal" className="chapter env-dawn" aria-labelledby="arsenal-h">
-              <div className="copy">
-                <SceneStill id="arsenal" />
-                <p className="chapter__index mono" aria-hidden="true">02 / 05</p>
-                <h2 id="arsenal-h" className="chapter__title">
-                  {sections.arsenal.title}
-                </h2>
-                <p className="chapter__sub">{sections.arsenal.sub}</p>
-                <dl className="skills skills--arsenal">
-                  {deepSpace.skills.map((s) => (
-                    <div key={s.group}>
-                      <dt>{s.group}</dt>
-                      <dd>{s.items}</dd>
-                    </div>
+                  <h2 id="chronicle-h" className="chapter__title">
+                    {sections.chronicle.title}
+                  </h2>
+                  <p className="chapter__sub">{sections.chronicle.sub}</p>
+                  {hall.entries.map((e) => (
+                    <HallEntry key={e.org} e={e} />
                   ))}
-                </dl>
-              </div>
-            </section>
-
-            <section id="campaigns" className="chapter env-atmosphere" aria-labelledby="campaigns-h">
-              <div className="copy copy--wide">
-                <SceneStill id="campaigns" />
-                <p className="chapter__index mono" aria-hidden="true">03 / 05</p>
-                <h2 id="campaigns-h" className="chapter__title">
-                  {sections.campaigns.title}
-                </h2>
-                <p className="chapter__sub">{sections.campaigns.sub}</p>
-                <div className="campaign">
-                  <h3 className="entry__org">{firstLight.org}</h3>
-                  <div className="prose">
-                    {firstLight.paragraphs.map((p) => (
-                      <p key={p}>{p}</p>
-                    ))}
-                    <p className="tools">{firstLight.tools}</p>
-                  </div>
-                </div>
-                <div className="campaign">
-                  <h3 className="entry__org">{thinAir.org}</h3>
-                  <div className="prose">
-                    {thinAir.paragraphs.map((p) => (
-                      <p key={p}>{p}</p>
-                    ))}
-                    <p className="tools">{thinAir.tools}</p>
-                  </div>
-                </div>
-                <div className="patches patches--five">
-                  <Patch patch={patches.utsw} preset="ascent" />
-                  <Patch patch={patches.abbott} preset="ascent" />
-                  <Patch patch={patches.thermal} preset="ascent" />
-                  <Patch patch={patches.cnn} preset="ascent" />
-                  <Patch patch={patches.wavy} preset="ascent" />
-                </div>
-              </div>
-            </section>
-
-            <section id="astherion" className="chapter env-orbit" aria-labelledby="astherion-h">
-              <div className="copy copy--wide">
-                <SceneStill id="astherion" />
-                <p className="chapter__index mono" aria-hidden="true">04 / 05</p>
-                <h2 id="astherion-h" className="chapter__title">
-                  {sections.astherion.title}
-                </h2>
-                <Role org={orbit.org} role={orbit.role} dates={`${orbit.dates}. ${orbit.note}`} />
-                <div className="prose">
-                  <p>{orbit.lead}</p>
-                  <ul className="outcomes">
-                    {orbit.outcomes.map((o) => (
-                      <li key={o}>{o}</li>
-                    ))}
-                  </ul>
-                  <p>
-                    <a className="btn" href={orbit.buildLog.href}>
-                      {orbit.buildLog.label}
-                    </a>
+                  <article className="entry">
+                    <h3 className="entry__org">{firstLight.org}</h3>
+                    <p className="entry__role">{firstLight.role}</p>
+                    <p className="mono entry__dates">
+                      {firstLight.dates}, {firstLight.place}
+                    </p>
+                  </article>
+                  <article className="entry">
+                    <h3 className="entry__org">{thinAir.org}</h3>
+                    <p className="entry__role">
+                      {thinAir.role}. {thinAir.contract}.
+                    </p>
+                    <p className="mono entry__dates">
+                      {thinAir.dates}, {thinAir.place}
+                    </p>
+                  </article>
+                  <p className="surface__end" aria-hidden="true">
+                    ❦
                   </p>
                 </div>
-                <div className="patches">
-                  <Patch patch={patches.astherion} preset="orbit" />
+              </div>
+            </section>
+
+            <section
+              id="arsenal"
+              className="chapter env-dawn"
+              aria-labelledby="arsenal-h"
+            >
+              <SceneStill id="arsenal" />
+              <div className="copy surface surface--book">
+                <div className="page page--l">
+                  <p className="chapter__index mono" aria-hidden="true">
+                    02 / 05
+                  </p>
+                  <h2 id="arsenal-h" className="chapter__title">
+                    {sections.arsenal.title}
+                  </h2>
+                  <p className="chapter__sub">{sections.arsenal.sub}</p>
+                  <dl className="skills skills--arsenal">
+                    {deepSpace.skills.slice(0, 2).map((s) => (
+                      <div key={s.group}>
+                        <dt>{s.group}</dt>
+                        <dd>{s.items}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="folio" aria-hidden="true">
+                    ii
+                  </p>
+                </div>
+                <div className="page page--r">
+                  <dl className="skills skills--arsenal">
+                    {deepSpace.skills.slice(2).map((s) => (
+                      <div key={s.group}>
+                        <dt>{s.group}</dt>
+                        <dd>{s.items}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="folio" aria-hidden="true">
+                    iii
+                  </p>
                 </div>
               </div>
             </section>
 
-            <section id="frontier" className="chapter env-deep" aria-labelledby="frontier-h">
-              <div className="copy copy--wide">
-                <p className="chapter__index mono" aria-hidden="true">05 / 05</p>
-                <h2 id="frontier-h" className="chapter__title" data-split>
-                  {sections.frontier.title}
-                </h2>
-                <p className="lead lead--big">{deepSpace.line}</p>
-                <div id="contact" className="contact">
-                  <p>
-                    <a className="mail" href={`mailto:${site.email}`}>
-                      {site.email}
-                    </a>
+            <section
+              id="campaigns"
+              className="chapter env-atmosphere"
+              aria-labelledby="campaigns-h"
+            >
+              <SceneStill id="campaigns" />
+              <div className="copy copy--wide surface surface--screen">
+                <div className="surface__scroll">
+                  <p className="chapter__index mono" aria-hidden="true">
+                    03 / 05
                   </p>
-                  <Ctas />
-                  <p className="loc">{site.location}</p>
+                  <h2 id="campaigns-h" className="chapter__title">
+                    {sections.campaigns.title}
+                  </h2>
+                  <p className="chapter__sub">{sections.campaigns.sub}</p>
+                  <div className="campaign">
+                    <h3 className="entry__org">{firstLight.org}</h3>
+                    <div className="prose">
+                      {firstLight.paragraphs.map((p) => (
+                        <p key={p}>{p}</p>
+                      ))}
+                      <p className="tools">{firstLight.tools}</p>
+                    </div>
+                  </div>
+                  <div className="campaign">
+                    <h3 className="entry__org">{thinAir.org}</h3>
+                    <div className="prose">
+                      {thinAir.paragraphs.map((p) => (
+                        <p key={p}>{p}</p>
+                      ))}
+                      <p className="tools">{thinAir.tools}</p>
+                    </div>
+                  </div>
+                  <div className="patches patches--five">
+                    <Patch patch={patches.utsw} preset="ascent" />
+                    <Patch patch={patches.abbott} preset="ascent" />
+                    <Patch patch={patches.thermal} preset="ascent" />
+                    <Patch patch={patches.cnn} preset="ascent" />
+                    <Patch patch={patches.wavy} preset="ascent" />
+                  </div>
                 </div>
-                <footer className="foot">
-                  <p>{deepSpace.footer}</p>
-                </footer>
+              </div>
+            </section>
+
+            <section
+              id="astherion"
+              className="chapter env-orbit"
+              aria-labelledby="astherion-h"
+            >
+              <SceneStill id="astherion" />
+              <div className="copy copy--wide surface surface--hud">
+                <div className="surface__scroll">
+                  <p className="chapter__index mono" aria-hidden="true">
+                    04 / 05
+                  </p>
+                  <h2 id="astherion-h" className="chapter__title">
+                    {sections.astherion.title}
+                  </h2>
+                  <Role
+                    org={orbit.org}
+                    role={orbit.role}
+                    dates={`${orbit.dates}. ${orbit.note}`}
+                  />
+                  <div className="prose">
+                    <p>{orbit.lead}</p>
+                    <ul className="outcomes">
+                      {orbit.outcomes.map((o) => (
+                        <li key={o}>{o}</li>
+                      ))}
+                    </ul>
+                    <p>
+                      <a className="btn" href={orbit.buildLog.href}>
+                        {orbit.buildLog.label}
+                      </a>
+                    </p>
+                  </div>
+                  <div className="patches">
+                    <Patch patch={patches.astherion} preset="orbit" />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section
+              id="frontier"
+              className="chapter env-deep"
+              aria-labelledby="frontier-h"
+            >
+              <div className="copy copy--wide surface surface--hud surface--comms">
+                <div className="surface__scroll">
+                  <p className="chapter__index mono" aria-hidden="true">
+                    05 / 05
+                  </p>
+                  <h2 id="frontier-h" className="chapter__title">
+                    {sections.frontier.title}
+                  </h2>
+                  <p className="lead lead--big">{deepSpace.line}</p>
+                  <div id="contact" className="contact">
+                    <p>
+                      <a className="mail" href={`mailto:${site.email}`}>
+                        {site.email}
+                      </a>
+                    </p>
+                    <Ctas />
+                    <p className="loc">{site.location}</p>
+                  </div>
+                  <footer className="foot">
+                    <p>{deepSpace.footer}</p>
+                  </footer>
+                </div>
               </div>
             </section>
           </div>
         </main>
       </PatchProvider>
     </>
-  )
+  );
 }

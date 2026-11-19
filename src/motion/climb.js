@@ -1,29 +1,22 @@
 // The climb: every scroll-linked effect on the page. Loaded after hydration, never in the way of content.
-// Layers: a WebGL particle field (embers -> dust -> streaks -> stars), the zoom-through scene canvas
-// (each still opens into the next through a portal), and giant section words.
+// Scroll position becomes a story position T (section i runs from T = i to i + 1). T drives the world camera
+// (a WebGL zoom-through of still scenes), the name at the start, and the surfaces where each chapter's words
+// sit inside its scene: the knight's scroll, the scholar's book, the lab screen and the astronaut's visor.
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
-import { presets } from './presets.js'
 import { altitudeReadout } from './altitude.js'
-import { startScenes } from './scenes.js'
-import { SCENES, SCENES_PHONE } from './sceneData.js'
+import { createWorld, apply } from './world.js'
+import { createName } from './name.js'
+import { DESKTOP, PHONE } from './sceneData.js'
 import { startParticles } from './particles.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
 const $ = (s, r = document) => r.querySelector(s)
-const $$ = (s, r = document) => [...r.querySelectorAll(s)]
-
-// Story order: each chapter gets a sky and a giant word. Scene k zooms into scene k+1 as chapter k+1 arrives.
-const STOPS = [
-  { id: 'top', sky: 'forge', giant: null },
-  { id: 'chronicle', sky: 'forge', giant: 'chronicle' },
-  { id: 'arsenal', sky: 'dawn', giant: 'arsenal' },
-  { id: 'campaigns', sky: 'atmosphere', giant: 'campaigns' },
-  { id: 'astherion', sky: 'orbit', giant: 'astherion' },
-  { id: 'frontier', sky: 'deep', giant: 'frontier' },
-]
+const SECTIONS = ['top', 'chronicle', 'arsenal', 'campaigns', 'astherion', 'frontier']
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x))
 
 function smoothScroll() {
   const lenis = new Lenis({ duration: 1.1, anchors: true, syncTouch: false })
@@ -41,94 +34,97 @@ function progressLine() {
   ScrollTrigger.create({ start: 0, end: 'max', onUpdate: (s) => set(s.progress) })
 }
 
-// One number for "how far up are we": 0 at the top, 5 at deep space. Everything reads it.
-function storyClock(onChange) {
-  const story = { value: 0 }
-  STOPS.forEach((stop, i) => {
-    if (i === 0) return
-    ScrollTrigger.create({
-      trigger: `#${stop.id}`,
-      start: 'top 85%',
-      end: 'top 15%',
-      onUpdate: (s) => {
-        story.value = i - 1 + s.progress
-        onChange(story.value)
-      },
-      onLeaveBack: () => {
-        story.value = i - 1
-        onChange(story.value)
-      },
-    })
-  })
-  return story
-}
-
-function skyLayers(story) {
-  const layers = Object.fromEntries($$('.sky__layer').map((el) => [el.dataset.sky, el]))
-  const order = ['forge', 'dawn', 'atmosphere', 'orbit', 'deep']
-  const set = order.map((k) => gsap.quickSetter(layers[k], 'opacity'))
-  return (v) => {
-    // v: 0..5 story clock. Chapter i (1..5) is fully lit at v = i.
-    const s = Math.max(0, v - 1)
-    order.forEach((_, k) => {
-      if (k === 0) return
-      set[k](Math.min(1, Math.max(0, s - (k - 1))))
-    })
+// scroll y <-> story position T
+function storyMap() {
+  let tops = []
+  let spans = []
+  const measure = () => {
+    const vh = window.innerHeight
+    const els = SECTIONS.map((id) => document.getElementById(id))
+    tops = els.map((el) => el.getBoundingClientRect().top + window.scrollY)
+    spans = els.map((el, i) => (i === els.length - 1 ? Math.max(1, el.offsetHeight - vh) : tops[i + 1] - tops[i]))
+  }
+  measure()
+  return {
+    measure,
+    T(y) {
+      let i = 0
+      while (i < tops.length - 1 && y >= tops[i + 1]) i++
+      return i + clamp((y - tops[i]) / spans[i], 0, 1)
+    },
+    Y(T) {
+      const i = clamp(Math.floor(T), 0, tops.length - 1)
+      return tops[i] + (T - i) * spans[i]
+    },
   }
 }
 
-function giantType() {
-  const words = $$('.giant__word')
-  let active = null
-  gsap.set(words, { autoAlpha: 0, yPercent: 0 })
-  const show = (id, dir) => {
-    if (id === active) return
-    const p = presets.ascent
-    if (active) gsap.to($('[data-giant="' + active + '"]'), { yPercent: dir > 0 ? -35 : 35, autoAlpha: 0, duration: p.duration * 0.6, ease: 'power2.in', overwrite: true })
-    if (id) gsap.fromTo($('[data-giant="' + id + '"]'), { yPercent: dir > 0 ? 35 : -35, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: p.duration, delay: p.duration * 0.35, ease: 'power3.out', overwrite: true })
-    active = id
+function surfaceRunner(world, data) {
+  const list = data.surfaces
+    .map((s) => ({ ...s, el: $(s.sel), last: {} }))
+    .filter((s) => s.el)
+  list.forEach((s) => {
+    s.inner = s.el.querySelector('.surface__scroll') || s.el
+    s.el.classList.add('is-placed')
+  })
+  const set = (s, key, value, fn) => {
+    if (s.last[key] === value) return
+    s.last[key] = value
+    fn(value)
   }
-  STOPS.forEach((stop, i) => {
-    if (i === 0) return
-    ScrollTrigger.create({
-      trigger: '#' + stop.id,
-      start: 'top 35%',
-      onEnter: () => show(stop.giant, 1),
-      onLeaveBack: () => show(STOPS[i - 1].giant, -1),
-    })
-  })
-}
-
-function drift() {
-  const o = presets.orbit
-  $$('.drift > .patch').forEach((el, i) => {
-    const t = gsap.to(el, { y: i % 2 ? 8 : -8, x: i % 2 ? -4 : 4, rotate: i % 2 ? -2 : 2, duration: o.loop[0] / 2 + i, ease: o.ease, yoyo: true, repeat: -1, paused: true })
-    ScrollTrigger.create({ trigger: '#campaigns', start: 'top bottom', end: 'bottom bottom', onToggle: (s) => t.paused(!s.isActive) })
-  })
-}
-
-async function splitDeep() {
-  const h = $('#frontier [data-split]')
-  if (!h) return
-  const { SplitText } = await import('gsap/SplitText')
-  gsap.registerPlugin(SplitText)
-  const split = new SplitText(h, { type: 'chars' })
-  split.chars.forEach((c) => (c.style.display = 'inline-block'))
-  const d = presets.drift
-  gsap.fromTo(
-    split.chars,
-    { x: () => gsap.utils.random(-d.distance[0], d.distance[0]), y: () => gsap.utils.random(-60, 60), rotate: () => gsap.utils.random(-18, 18) },
-    { x: 0, y: 0, rotate: 0, ease: 'power2.out', stagger: 0.02, scrollTrigger: { trigger: '#frontier', start: 'top 80%', end: 'top 25%', scrub: d.scrub } },
-  )
-}
-
-function heroEntrance() {
-  if (window.scrollY > 4) return
-  gsap.from('.intro-name span', { opacity: 0, letterSpacing: '0.12em', duration: 1.4, ease: 'power3.out', stagger: 0.12 })
+  return {
+    list,
+    update(f) {
+      for (const s of list) {
+        const sc = data.scenes[s.scene]
+        let alpha = 0
+        const cam = f.a === s.scene ? f.camAd : null
+        const ref = world.shotCam(s.scene, s.kref)
+        if (cam) {
+          const k = cam.s / ref.s
+          // in when the close-up arrives; out when the camera flies past it into a portal
+          alpha = smooth((k - 0.62) / 0.34) * (1 - smooth((k - 1.06) / 0.3))
+          if (f.b) alpha *= 1 - smooth(f.t / 0.2)
+          if (s.when) alpha *= smooth((f.T - s.when[0]) / 0.04) * smooth((s.when[1] - f.T) / 0.04)
+        }
+        if (alpha < 0.002) {
+          set(s, 'o', 0, () => {
+            s.el.style.opacity = '0'
+            s.el.style.pointerEvents = 'none'
+          })
+          continue
+        }
+        const r = sc.surfaces[s.rect]
+        const x = r[0] * sc.w
+        const y = r[1] * sc.h
+        const w = r[2] * sc.w * ref.s
+        const h = r[3] * sc.h * ref.s
+        set(s, 'w', Math.round(w) + 'x' + Math.round(h), () => {
+          s.el.style.width = Math.round(w) + 'px'
+          s.el.style.height = Math.round(h) + 'px'
+          s.el.style.setProperty('--u', (w / 100).toFixed(3) + 'px')
+        })
+        const k = cam.s / ref.s
+        const still = Math.abs(k - 1) < 0.003
+        const [sx, sy] = apply(cam, x, y)
+        const tr = still ? `translate(${Math.round(sx)}px, ${Math.round(sy)}px)` : `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) scale(${k.toFixed(4)})`
+        set(s, 't', tr, (v) => (s.el.style.transform = v))
+        set(s, 'o', Math.round(alpha * 100) / 100, (v) => {
+          s.el.style.opacity = String(v)
+          s.el.style.pointerEvents = v > 0.6 ? 'auto' : 'none'
+        })
+        if (s.read && s.inner) {
+          const p = clamp((f.T - s.read[0]) / (s.read[1] - s.read[0]), 0, 1)
+          const max = s.inner.scrollHeight - s.inner.clientHeight
+          s.inner.scrollTop = Math.round(p * max)
+        }
+      }
+    },
+  }
 }
 
 export function start(page) {
-  smoothScroll()
+  const lenis = smoothScroll()
   progressLine()
   const pcanvas = $('.particles')
   const field = pcanvas ? startParticles(pcanvas) : null
@@ -139,24 +135,91 @@ export function start(page) {
     return
   }
 
-  const sky = skyLayers()
   const phone = window.matchMedia('(max-width: 899px)').matches
-  const world = startScenes($('.scene-canvas'), phone ? SCENES_PHONE : SCENES)
-  const nameFade = gsap.quickSetter('.intro-name', 'opacity')
-  const nameScale = gsap.quickSetter('.intro-name', 'scale')
-  storyClock((v) => {
-    sky(v)
-    world.clock = v
-    document.documentElement.classList.toggle('past-hero', v > 0.6)
-    nameFade(Math.max(0, 1 - v * 2.5))
-    nameScale(1 + v * 0.6)
-    if (field) field.progress = v / 5
+  const data = phone ? PHONE : DESKTOP
+  const nameApi = createName($('.intro-name'))
+  let world = null
+  try {
+    world = createWorld($('.scene-canvas'), data, { name: nameApi })
+  } catch (e) {
+    world = null
+  }
+  if (!world) {
+    // no WebGL2: fall back to the still pages
+    document.documentElement.setAttribute('data-motion', 'still')
+    return
+  }
+  document.documentElement.classList.add('world-on')
+  $('.scene-canvas').classList.add('is-on')
+
+  const story = storyMap()
+  const surfaces = surfaceRunner(world, data)
+  const hero = $('.copy--hero')
+  let shownT = story.T(window.scrollY)
+  let lastHero = -1
+
+  const refresh = () => {
+    world.resize()
+    nameApi.measure()
+    story.measure()
+  }
+  ScrollTrigger.addEventListener('refresh', refresh)
+  window.addEventListener('resize', () => requestAnimationFrame(refresh))
+
+  // keyboard focus inside a surface brings the story to where that surface can be read
+  surfaces.list.forEach((s) => {
+    s.el.addEventListener('focusin', (e) => {
+      if (document.documentElement.classList.contains('panel-open')) return
+      const inner = s.inner
+      let T
+      if (s.read) {
+        const max = Math.max(1, inner.scrollHeight - inner.clientHeight)
+        const top = e.target.getBoundingClientRect().top - inner.getBoundingClientRect().top + inner.scrollTop
+        T = s.read[0] + clamp((top - inner.clientHeight * 0.3) / max, 0, 1) * (s.read[1] - s.read[0])
+      } else {
+        const keys = data.timeline.filter((k) => k[1] === s.scene && k[2] !== 'wide')
+        T = (keys[0][0] + keys[keys.length - 1][0]) / 2
+      }
+      lenis.scrollTo(story.Y(T), { immediate: true })
+      shownT = T
+    })
   })
-  giantType()
-  drift()
-  splitDeep()
+
+  const tick = (now) => {
+    const target = story.T(window.scrollY)
+    // window.__snapStory lets the screenshot scripts skip the easing
+    shownT += (target - shownT) * (window.__snapStory ? 1 : 0.2)
+    if (Math.abs(target - shownT) < 1e-4) shownT = target
+    const f = world.frameAt(shownT)
+    world.draw(f, now)
+    nameApi.update(f.camAd, f.b ? f.t : 0, f.a === 'intro')
+    surfaces.update(f)
+    const h = Math.round(smooth(shownT / 0.06) * 100) / 100
+    if (h !== lastHero) {
+      lastHero = h
+      hero.style.opacity = String(1 - h)
+      hero.style.transform = `translateY(${(-h * 24).toFixed(1)}px)`
+      hero.style.pointerEvents = h > 0.5 ? 'none' : ''
+      hero.style.visibility = h >= 1 ? 'hidden' : ''
+    }
+    document.documentElement.classList.toggle('past-hero', shownT > 0.06)
+    if (field) field.progress = shownT / 6
+    raf = requestAnimationFrame(tick)
+  }
+  let raf = requestAnimationFrame(tick)
+  document.addEventListener('visibilitychange', () => {
+    cancelAnimationFrame(raf)
+    if (!document.hidden) raf = requestAnimationFrame(tick)
+  })
+
   heroEntrance()
   altitudeReadout()
   document.fonts?.ready.then(() => ScrollTrigger.refresh())
   window.addEventListener('load', () => ScrollTrigger.refresh())
+}
+
+function heroEntrance() {
+  if (window.scrollY > 4) return
+  gsap.from('.intro-name', { opacity: 0, duration: 1.4, ease: 'power3.out' })
+  gsap.from('.copy--hero > *', { opacity: 0, y: 12, duration: 1.0, ease: 'power3.out', stagger: 0.06, delay: 0.25 })
 }
