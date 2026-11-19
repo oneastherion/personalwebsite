@@ -1,12 +1,13 @@
 // The climb: every scroll-linked effect on the page. Loaded after hydration, never in the way of content.
-// Layers: a WebGL particle field (embers -> dust -> streaks -> stars), giant type behind the figure,
-// and the figure itself: AI video cut out of a magenta backdrop, played as a frame flipbook on a canvas.
+// Layers: a WebGL particle field (embers -> dust -> streaks -> stars), the zoom-through scene canvas
+// (each still opens into the next through a portal), and giant section words.
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import { presets } from './presets.js'
 import { altitudeReadout } from './altitude.js'
-import { Flipbook } from './flipbook.js'
+import { startScenes } from './scenes.js'
+import { SCENES, SCENES_PHONE } from './sceneData.js'
 import { startParticles } from './particles.js'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -14,18 +15,14 @@ gsap.registerPlugin(ScrollTrigger)
 const $ = (s, r = document) => r.querySelector(s)
 const $$ = (s, r = document) => [...r.querySelectorAll(s)]
 
-// Story order. `morph` is the slice of the knight-to-astronaut clip each chapter scrubs through.
+// Story order: each chapter gets a sky and a giant word. Scene k zooms into scene k+1 as chapter k+1 arrives.
 const STOPS = [
-  { id: 'top', sky: 'forge', morph: [0, 0], giant: 'name' },
-  // the knight holds through the story so far
-  { id: 'chronicle', sky: 'forge', morph: [0, 0], giant: 'chronicle' },
-  // knight -> graduate as the arsenal is laid out
-  { id: 'arsenal', sky: 'dawn', morph: [0, 1 / 3], giant: 'arsenal' },
-  // graduate -> scientist through the campaigns
-  { id: 'campaigns', sky: 'atmosphere', morph: [1 / 3, 2 / 3], giant: 'campaigns' },
-  // scientist -> astronaut for Astherion
-  { id: 'astherion', sky: 'orbit', morph: [2 / 3, 1], giant: 'astherion' },
-  { id: 'frontier', sky: 'deep', morph: [1, 1], giant: 'frontier' },
+  { id: 'top', sky: 'forge', giant: null },
+  { id: 'chronicle', sky: 'forge', giant: 'chronicle' },
+  { id: 'arsenal', sky: 'dawn', giant: 'arsenal' },
+  { id: 'campaigns', sky: 'atmosphere', giant: 'campaigns' },
+  { id: 'astherion', sky: 'orbit', giant: 'astherion' },
+  { id: 'frontier', sky: 'deep', giant: 'frontier' },
 ]
 
 function smoothScroll() {
@@ -82,91 +79,24 @@ function skyLayers(story) {
 
 function giantType() {
   const words = $$('.giant__word')
-  let active = 'name'
+  let active = null
   gsap.set(words, { autoAlpha: 0, yPercent: 0 })
-  gsap.set('[data-giant="name"]', { autoAlpha: 1 })
   const show = (id, dir) => {
     if (id === active) return
-    const out = $('[data-giant="' + active + '"]')
-    const inn = $('[data-giant="' + id + '"]')
     const p = presets.ascent
-    gsap.to(out, { yPercent: dir > 0 ? -35 : 35, autoAlpha: 0, duration: p.duration * 0.6, ease: 'power2.in', overwrite: true })
-    gsap.fromTo(inn, { yPercent: dir > 0 ? 35 : -35, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: p.duration, delay: p.duration * 0.35, ease: 'power3.out', overwrite: true })
+    if (active) gsap.to($('[data-giant="' + active + '"]'), { yPercent: dir > 0 ? -35 : 35, autoAlpha: 0, duration: p.duration * 0.6, ease: 'power2.in', overwrite: true })
+    if (id) gsap.fromTo($('[data-giant="' + id + '"]'), { yPercent: dir > 0 ? 35 : -35, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: p.duration, delay: p.duration * 0.35, ease: 'power3.out', overwrite: true })
     active = id
   }
   STOPS.forEach((stop, i) => {
     if (i === 0) return
     ScrollTrigger.create({
       trigger: '#' + stop.id,
-      start: 'top 55%',
+      start: 'top 35%',
       onEnter: () => show(stop.giant, 1),
       onLeaveBack: () => show(STOPS[i - 1].giant, -1),
     })
   })
-}
-
-function sunAndFigure(story) {
-  // the sun is low and huge in the hall, rises at dawn, and shrinks to a point by orbit
-  const sun = $('.sun')
-  const fig = $('.figure')
-  const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } })
-  tl.fromTo(sun, { yPercent: 20, scale: 1 }, { yPercent: -40, scale: 0.85, duration: 2 })
-    .to(sun, { yPercent: -120, scale: 0.18, opacity: 0.9, duration: 2 })
-    .to(sun, { opacity: 0, duration: 1 })
-  // the figure gets lighter as it climbs: it settles in the forge and floats by deep space
-  const fl = gsap.timeline({ paused: true, defaults: { ease: 'none' } })
-  fl.to(fig, { y: 0, duration: 5 })
-  return (v) => {
-    tl.progress(Math.min(1, v / 5))
-    fl.progress(Math.min(1, v / 5))
-  }
-}
-
-function figure() {
-  const canvas = $('.figure__canvas')
-  const poster = $('.figure__poster')
-  const book = new Flipbook(canvas)
-  let mode = 'idle'
-  let target = 0
-  let shown = 0
-  book.load('idle').then(() => {
-    book.loop('idle')
-    canvas.classList.add('is-on')
-    poster.classList.add('is-hidden')
-    // the climb clip starts loading once the hero is on screen
-    book.load('morph')
-  })
-  // ease the scrubbed frame toward its target so a flick of the wheel still plays every frame
-  gsap.ticker.add(() => {
-    if (mode !== 'morph') return
-    shown += (target - shown) * 0.22
-    book.scrub('morph', shown)
-  })
-  // in deep space the astronaut floats: a slow low-gravity bob on the finished last frame
-  const bob = gsap.to('.figure__canvas', { y: -14, rotate: -0.6, duration: presets.drift.loop[0] / 2, ease: 'sine.inOut', yoyo: true, repeat: -1, paused: true })
-  const setMode = (m) => {
-    if (m === mode) return
-    mode = m
-    if (m === 'idle') book.loop('idle')
-    if (m === 'morph') {
-      book.stop()
-      shown = target
-    }
-  }
-  return (v) => {
-    if (v < 0.02) {
-      bob.pause()
-      return setMode('idle')
-    }
-    // map story clock to clip progress, chapter by chapter
-    const i = Math.min(5, Math.floor(v) + 1)
-    const stop = STOPS[i]
-    const local = Math.min(1, v - (i - 1))
-    target = stop.morph[0] + (stop.morph[1] - stop.morph[0]) * local
-    if (v >= 4.4) bob.play()
-    else bob.pause()
-    setMode('morph')
-  }
 }
 
 function drift() {
@@ -194,12 +124,7 @@ async function splitDeep() {
 
 function heroEntrance() {
   if (window.scrollY > 4) return
-  // one orchestrated arrival: the sun swells, the giant word rises behind, the figure lands with weight
-  const f = presets.forge
-  const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
-  tl.from('.sun', { scale: 0.6, opacity: 0, duration: 1.2 }, 0)
-    .from('[data-giant="name"]', { yPercent: 60, duration: 1.0, ease: 'power4.out' }, 0.15)
-    .from('.figure', { y: -40, duration: f.duration + 0.25, ease: f.settle }, 0.35)
+  gsap.from('.intro-name span', { opacity: 0, letterSpacing: '0.12em', duration: 1.4, ease: 'power3.out', stagger: 0.12 })
 }
 
 export function start(page) {
@@ -215,12 +140,16 @@ export function start(page) {
   }
 
   const sky = skyLayers()
-  const sun = sunAndFigure()
-  const fig = figure()
+  const phone = window.matchMedia('(max-width: 899px)').matches
+  const world = startScenes($('.scene-canvas'), phone ? SCENES_PHONE : SCENES)
+  const nameFade = gsap.quickSetter('.intro-name', 'opacity')
+  const nameScale = gsap.quickSetter('.intro-name', 'scale')
   storyClock((v) => {
     sky(v)
-    sun(v)
-    fig(v)
+    world.clock = v
+    document.documentElement.classList.toggle('past-hero', v > 0.6)
+    nameFade(Math.max(0, 1 - v * 2.5))
+    nameScale(1 + v * 0.6)
     if (field) field.progress = v / 5
   })
   giantType()

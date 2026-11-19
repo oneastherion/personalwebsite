@@ -1,6 +1,6 @@
 // Package the home page as a self-contained Claude artifact for phone previews.
 // One HTML page with the JS and CSS inlined, Google Fonts in place of the self-hosted subsets
-// (the artifact sandbox only loads fonts from Google), and the desktop frame sets as published files.
+// (the artifact sandbox only loads fonts from Google), and the scene stills as published files.
 // Output: dist-artifact/index.html plus dist-artifact/files.json (published path -> source path).
 import { build } from 'vite'
 import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs'
@@ -31,10 +31,11 @@ css = css
   .replace(/@font-face\{font-family:(Bricolage|Shoulders|JetBrains Mono);[^}]*\}/g, '')
   .replace(/"?Bricolage"?,/g, '"Bricolage Grotesque",')
   .replace(/"?Shoulders"?,/g, '"Big Shoulders Display","Big Shoulders",')
-const body = render('home').replace(/"\/hero\//g, '"hero/').replace(/ \/hero\//g, ' hero/').replace(/ (srcset|sizes)="[^"]*"/gi, '')
+const body = render('home').replace(/"\/(hero|scenes)\//g, '"$1/').replace(/ (srcset|sizes)="[^"]*"/gi, '')
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script')
 
-const html = `<title>Juan Gonzalez Flores</title>
+const html = `<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juan Gonzalez Flores</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&display=swap">
@@ -65,8 +66,6 @@ ${safe(js.join('\n'))}
 writeFileSync(path.join(out, 'index.html'), html)
 
 const files = {}
-for (const clip of ['idle', 'morph']) {
-  for (const f of readdirSync(path.join(root, 'public/hero', clip))) files[`hero/${clip}/${f}`] = path.join('public/hero', clip, f)
-}
+for (const f of readdirSync(path.join(root, 'public/scenes'))) files[`scenes/${f}`] = path.join('public/scenes', f)
 writeFileSync(path.join(out, 'files.json'), JSON.stringify(files))
 console.log('artifact page', (html.length / 1024).toFixed(0) + ' KB,', Object.keys(files).length, 'files', site.name)

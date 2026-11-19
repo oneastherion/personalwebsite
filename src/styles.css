@@ -1,6 +1,6 @@
 /* ------------------------------------------------------------------
    Juan Gonzalez Flores. Dark cinematic: forge embers climbing to deep space.
-   Layers, back to front: sky gradient, particle field, sun, giant type, the figure, the copy.
+   Layers, back to front: sky gradient, the zoom-through scene canvas, particle field, giant type, the copy.
    ------------------------------------------------------------------ */
 @font-face {
   font-family: 'Bricolage';
@@ -111,12 +111,6 @@ body::after {
 .stage {
   position: sticky; top: 0; height: 100svh; margin-bottom: -100svh; z-index: 0; overflow: hidden; pointer-events: none;
 }
-.sun {
-  position: absolute; left: 50%; top: 18%; width: min(92vw, 78svh); aspect-ratio: 1; margin-left: calc(min(92vw, 78svh) / -2);
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 42%, rgba(241, 229, 196, 0.95) 0%, rgba(214, 190, 136, 0.85) 26%, rgba(150, 120, 70, 0.55) 48%, rgba(70, 55, 30, 0.18) 62%, rgba(20, 16, 10, 0) 72%);
-  opacity: 0.92;
-}
 .giant {
   position: absolute; left: 0; right: 0; top: 9svh; height: 46svh; overflow: hidden;
   display: grid; place-items: center;
@@ -128,21 +122,10 @@ body::after {
   color: #f3e6d0;
 }
 html[data-motion='on'] .giant__word:not([data-first]) { visibility: hidden; opacity: 0; }
-.figure {
-  position: absolute; left: 50%; bottom: 0; height: min(84svh, 118vw); aspect-ratio: 720 / 735; transform: translateX(-50%);
-  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 16%);
-  mask-image: linear-gradient(to top, transparent 0, #000 16%);
-}
-.figure__poster, .figure__canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
-.figure__canvas { opacity: 0; }
-.figure__canvas.is-on { opacity: 1; }
-.figure__poster.is-hidden { visibility: hidden; }
 
 @media (min-width: 900px) {
-  .sun { left: 70%; top: 12%; width: 72svh; margin-left: -36svh; }
   .giant { left: 40%; right: calc(var(--rail) + 16px); top: 8svh; height: 52svh; }
   .giant__word { font-size: min(22vw, calc(96vw / var(--len)), 50svh); }
-  .figure { left: 70%; height: 86svh; }
   /* a dark side so the copy always reads, whatever is behind it */
   .stage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 10, 14, 0.82) 0%, rgba(8, 10, 14, 0.55) 30%, rgba(8, 10, 14, 0) 52%); }
 }
@@ -178,17 +161,15 @@ html[data-motion='on'] .giant__word:not([data-first]) { visibility: hidden; opac
 .outcomes li { padding-left: var(--s-5); position: relative; }
 .outcomes li::before { content: ''; position: absolute; left: 0; top: 0.72em; width: 12px; height: 2px; background: var(--accent); }
 
-/* Phones: the copy rides over the figure on a dark band, so it reads against anything. */
+/* Phones: the copy rides over the scene on a dark band, so it reads against anything. */
 @media (max-width: 899px) {
   .hero { display: block; min-height: 0; padding-top: 66svh; padding-bottom: var(--s-8); }
   .copy--hero { position: relative; }
   .copy--hero::before { content: ''; position: absolute; left: calc(-1 * var(--gutter)); right: calc(-1 * var(--gutter)); top: -14svh; bottom: calc(-1 * var(--s-8)); background: linear-gradient(180deg, rgba(8, 10, 14, 0) 0%, rgba(8, 10, 14, 0.86) 14svh, rgba(8, 10, 14, 0.94) 100%); z-index: -1; }
   .copy--hero .kicker { display: none; }
   .copy--hero .display { font-size: clamp(48px, 15vw, 64px); }
-  .figure { bottom: 26svh; height: 56svh; }
   .giant { top: 8svh; height: 34svh; }
   .giant__word { font-size: min(32vw, calc(190vw / var(--len)), 34svh); }
-  .sun { top: 10svh; width: 84vw; margin-left: -42vw; }
   .chapter { padding-left: 0; padding-right: 0; padding-top: 70svh; }
   .chapter .copy { max-width: none; padding: var(--s-7) var(--gutter); background: rgba(8, 10, 14, 0.88); border-top: 2px solid var(--accent); }
 }
@@ -272,7 +253,6 @@ html:not(.js) .panel { width: 100%; max-height: none; }
 .mail { font-size: var(--step-1); font-weight: 600; word-break: break-word; }
 .loc { margin-top: var(--s-5); color: var(--muted); }
 .foot { margin-top: var(--s-9); color: var(--muted); font-size: var(--step-m1); display: grid; gap: var(--s-2); }
-.still-astro { display: none; }
 
 /* ------------------------------------------------------------------ still mode: reduced motion, motion off, or no JavaScript */
 html:not([data-motion='on']) .rail__now, html:not([data-motion='on']) .progress, html:not([data-motion='on']) .particles { display: none; }
@@ -280,7 +260,6 @@ html:not([data-motion='on']) .stage { position: absolute; top: 0; left: 0; right
 html:not([data-motion='on']) .giant__word:not([data-first]) { display: none; }
 html:not([data-motion='on']) .chapter { min-height: 0; padding-top: var(--s-10); padding-bottom: var(--s-8); background: linear-gradient(var(--top), var(--bot)); }
 html:not([data-motion='on']) .hero { background: transparent; }
-html:not([data-motion='on']) .still-astro { display: block; width: min(100%, 420px); height: auto; margin-top: var(--s-6); }
 html:not([data-motion='on']) .sky__layer:not(:first-child) { opacity: 0; }
 @media (max-width: 899px) {
   html:not([data-motion='on']) .chapter { padding-top: var(--s-9); }
@@ -333,8 +312,6 @@ main { position: relative; z-index: 1; }
    ================================================================== */
 
 /* name as the giant type */
-.giant__word--name { font-size: min(5.6vw, 12svh); line-height: 0.88; text-align: center; letter-spacing: 0.01em; align-self: start; margin-top: 1svh; }
-@media (max-width: 899px) { .giant__word--name { font-size: min(10.5vw, 9svh); margin-top: 0; } }
 
 /* hero copy under the name */
 .tagline { font-family: var(--f-display); font-weight: 700; font-size: var(--step-3); line-height: 0.95; letter-spacing: 0.005em; max-width: 17ch; text-wrap: balance; }
@@ -433,3 +410,54 @@ html:not(.js) .sheet__close, html:not(.js) .panel-scrim { display: none; }
 
 /* an open detail sheet sits above the header and the altitude rail */
 html.panel-open main { z-index: 150; }
+
+
+/* ==================================================================
+   Zoom-through world
+   ================================================================== */
+.scene-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 600ms ease; }
+.scene-canvas.is-on { opacity: 1; }
+.stage .particles { position: absolute; inset: 0; z-index: 1; }
+.stage__shade { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(120% 80% at 50% 40%, transparent 55%, rgba(4, 6, 10, 0.55) 100%), linear-gradient(180deg, rgba(4, 6, 10, 0.55) 0%, transparent 22%); }
+.stage::after { z-index: 2; }
+.giant { z-index: 3; top: 10svh; left: 0; right: var(--rail); height: auto; align-items: start; }
+.giant__word { color: #f3e6d0; text-shadow: 0 6px 40px rgba(0, 0, 0, 0.55); font-size: min(15vw, calc(120vw / var(--len)), 22svh); }
+.intro-name {
+  position: absolute; z-index: 3; left: 0; right: 0; top: 36%; transform-origin: 50% 50%; translate: 0 -50%;
+  display: grid; justify-items: center; text-align: center; pointer-events: none;
+  font-family: var(--f-display); font-weight: 900; text-transform: uppercase; line-height: 0.86; color: #f6ecd6;
+  text-shadow: 0 10px 60px rgba(0, 0, 0, 0.45);
+}
+.intro-name span:first-child { font-size: min(9vw, 15svh); letter-spacing: 0.02em; }
+.intro-name span:last-child { font-size: min(9vw, 15svh); letter-spacing: 0.01em; }
+@media (min-width: 900px) {
+  /* keep the section word clear of the copy column on the left */
+  /* desktop: a title along the bottom of the frame, clear of the portals and the figures' heads */
+  .giant { left: 36%; right: calc(var(--rail) + 8px); top: auto; bottom: 3svh; align-items: end; }
+  .giant__word { font-size: min(11vw, calc(64vw / var(--len)), 19svh); color: rgba(243, 230, 208, 0.94); }
+}
+@media (max-width: 899px) {
+  .intro-name span { font-size: min(15vw, 11svh) !important; }
+  .giant { top: 9svh; right: 0; }
+  .giant__word { font-size: min(16vw, calc(140vw / var(--len)), 14svh); }
+}
+/* the hero copy sits centered under the name */
+.hero { justify-content: center; text-align: center; padding-bottom: var(--s-8); }
+.copy--hero { max-width: 640px; margin-inline: auto; display: grid; justify-items: center; }
+.copy--hero .tagline, .copy--hero .oath, .copy--hero .lead { margin-inline: auto; }
+.copy--hero .tagline { max-width: 22ch; }
+.copy--hero .ctas { justify-content: center; }
+@media (min-width: 900px) {
+  .hero { padding-top: 58svh; align-items: flex-start; }
+  .stage::after { background: linear-gradient(90deg, rgba(6, 8, 12, 0.78) 0%, rgba(6, 8, 12, 0.42) 32%, rgba(6, 8, 12, 0) 52%); opacity: 0; transition: opacity 600ms ease; }
+  html.past-hero .stage::after { opacity: 1; }
+}
+@media (max-width: 899px) {
+  .hero { padding-top: 58svh; }
+  .copy--hero::before { display: none; }
+}
+.scene-still { display: none; }
+html:not([data-motion='on']) .scene-still { display: block; width: 100%; height: auto; border-radius: 14px; margin-bottom: var(--s-6); border: 1px solid var(--hair); }
+html:not([data-motion='on']) .stage { display: none; }
+html:not([data-motion='on']) .hero { padding-top: var(--s-10); min-height: 0; }
+html:not([data-motion='on']) .hero::before { content: 'Juan Gonzalez Flores'; display: block; font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: var(--step-5); line-height: 0.9; margin-bottom: var(--s-5); }

@@ -4,7 +4,6 @@ import { PatchProvider, Patch } from './Patches.jsx'
 
 // Giant type that stands behind the figure. One word per stop of the climb.
 export const GIANT = [
-  { id: 'name', word: 'Juan', line2: 'Gonzalez Flores' },
   { id: 'chronicle', word: 'Chronicle' },
   { id: 'arsenal', word: 'Arsenal' },
   { id: 'campaigns', word: 'Campaigns' },
@@ -60,32 +59,26 @@ function HallEntry({ e }) {
 function Stage() {
   return (
     <div className="stage" aria-hidden="true">
-      <div className="sun" />
+      <canvas className="scene-canvas" />
+      <canvas className="particles" />
+      <div className="stage__shade" />
+      <div className="intro-name">
+        <span>Juan</span>
+        <span>Gonzalez Flores</span>
+      </div>
       <div className="giant">
-        {GIANT.map((g, i) => (
-          <span
-            key={g.id}
-            className={`giant__word${g.line2 ? ' giant__word--name' : ''}`}
-            data-giant={g.id}
-            style={{ '--len': g.line2 ? g.line2.length : g.word.length }}
-            data-first={i === 0 || undefined}
-          >
+        {GIANT.map((g) => (
+          <span key={g.id} className="giant__word" data-giant={g.id} style={{ '--len': g.word.length }}>
             {g.word}
-            {g.line2 && (
-              <>
-                <br />
-                {g.line2}
-              </>
-            )}
           </span>
         ))}
       </div>
-      <div className="figure">
-        <img className="figure__poster" src="/hero/idle/000.webp" srcSet="/hero/idle-s/000.webp 420w, /hero/idle/000.webp 720w" sizes="(max-width: 899px) 420px, 720px" width="720" height="735" alt="" fetchpriority="high" />
-        <canvas className="figure__canvas" />
-      </div>
     </div>
   )
+}
+
+function SceneStill({ id }) {
+  return <img className="scene-still" src={`/scenes/${id}.webp`} width="2048" height="1152" alt="" loading="lazy" />
 }
 
 export default function HomePage() {
@@ -95,7 +88,6 @@ export default function HomePage() {
         Skip to content
       </a>
       <Sky />
-      <canvas className="particles" aria-hidden="true" />
       <Cluster />
       <Rail />
       <PatchProvider>
@@ -120,6 +112,7 @@ export default function HomePage() {
 
             <section id="chronicle" className="chapter env-forge" aria-labelledby="chronicle-h">
               <div className="copy">
+                <SceneStill id="chronicle" />
                 <p className="chapter__index mono" aria-hidden="true">01 / 05</p>
                 <h2 id="chronicle-h" className="chapter__title">
                   {sections.chronicle.title}
@@ -149,6 +142,7 @@ export default function HomePage() {
 
             <section id="arsenal" className="chapter env-dawn" aria-labelledby="arsenal-h">
               <div className="copy">
+                <SceneStill id="arsenal" />
                 <p className="chapter__index mono" aria-hidden="true">02 / 05</p>
                 <h2 id="arsenal-h" className="chapter__title">
                   {sections.arsenal.title}
@@ -167,6 +161,7 @@ export default function HomePage() {
 
             <section id="campaigns" className="chapter env-atmosphere" aria-labelledby="campaigns-h">
               <div className="copy copy--wide">
+                <SceneStill id="campaigns" />
                 <p className="chapter__index mono" aria-hidden="true">03 / 05</p>
                 <h2 id="campaigns-h" className="chapter__title">
                   {sections.campaigns.title}
@@ -202,6 +197,7 @@ export default function HomePage() {
 
             <section id="astherion" className="chapter env-orbit" aria-labelledby="astherion-h">
               <div className="copy copy--wide">
+                <SceneStill id="astherion" />
                 <p className="chapter__index mono" aria-hidden="true">04 / 05</p>
                 <h2 id="astherion-h" className="chapter__title">
                   {sections.astherion.title}
@@ -233,7 +229,6 @@ export default function HomePage() {
                   {sections.frontier.title}
                 </h2>
                 <p className="lead lead--big">{deepSpace.line}</p>
-                <img className="still-astro" src="/hero/morph/183.webp" width="640" height="654" alt="" loading="lazy" />
                 <div id="contact" className="contact">
                   <p>
                     <a className="mail" href={`mailto:${site.email}`}>
