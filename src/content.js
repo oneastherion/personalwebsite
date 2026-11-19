@@ -31,15 +31,30 @@ export const chapters = [
 ]
 
 export const sections = {
-  chronicle: { title: 'The Chronicle', sub: 'Where I trained, and where I have worked' },
-  arsenal: { title: 'The Arsenal', sub: 'What I work with' },
+  chronicle: { title: 'The Chronicle' },
+  arsenal: { title: 'The Arsenal', sub: 'Tools, languages and domains, forged through years of applied work.' },
   campaigns: { title: 'The Campaigns', sub: 'Work and projects. Open a patch for the facts.' },
   astherion: { title: 'Astherion' },
   frontier: { title: 'The Next Frontier' },
 }
 
+// The Chronicle: the story first, then the record in order.
 export const hall = {
+  story: [
+    'I spent years watching the gap between what’s possible in medical devices and what’s available to the people who actually need it.',
+    'At UT Southwestern I built automated research pipelines for cardiovascular and anesthesiology trials, and acquired data in the operating room during 30+ cardiac surgeries. I learned what medical-grade actually means: reproducibility, validation, accountability. I learned that physiological data is only valuable if you can extract signal from noise.',
+    'Then I realized: the wrist gave us heart rate. The finger gave us sleep. The largest, most information-rich surface of the body was still going unmeasured. So I taught myself what I didn’t know, embedded systems, sensor fusion, firmware and full-stack mobile, and built a prototype to prove it.',
+    'The first prototype ran on an ESP32. The alpha hardware runs on a Nordic nRF52840 with 4 IMUs and 10 temperature probes, brought up over 21 logged bench runs. Bootstrapped. Alone. Now I’m building the platform that turns that data into AI.',
+    'This is not a career. It is a campaign.',
+  ],
   entries: [
+    {
+      org: 'Tarrant County College',
+      place: '',
+      role: 'A.S. Chemistry',
+      dates: 'May 2021',
+      text: 'Cornerstone Honors, Dean’s List.',
+    },
     {
       org: 'Sherwin-Williams',
       place: 'Garland, TX',
@@ -55,12 +70,39 @@ export const hall = {
       text: '',
     },
     {
-      org: 'Tarrant County College',
-      place: '',
-      role: 'A.S. Chemistry',
-      dates: 'May 2021',
-      text: 'Cornerstone Honors, Dean’s List.',
+      org: 'UT Southwestern Medical Center',
+      place: 'Dallas, TX',
+      role: 'Research Technician, cardiovascular and thoracic anesthesiology research',
+      dates: 'Mar 2025 to Jan 2026',
+      text: '',
     },
+    {
+      org: 'Self-taught',
+      place: '',
+      role: 'Embedded systems, firmware, sensor fusion, CAD, full-stack mobile',
+      dates: '',
+      text: '',
+    },
+    {
+      org: 'Astherion',
+      place: '',
+      role: 'Founder and lead engineer',
+      dates: 'Jun 2025 to present',
+      text: 'Building a sensor-integrated performance garment.',
+    },
+  ],
+}
+
+// The Arsenal: the book of tools. Each group is a heading and a list.
+export const arsenal = {
+  groups: [
+    { group: 'Languages and computation', items: ['MATLAB (advanced)', 'Python', 'C/C++', 'SQL', 'R', 'JavaScript and TypeScript', 'React and React Native'] },
+    { group: 'Engineering and signal processing', items: ['Biosignal processing', 'EDA/GSR analysis', 'ECG/HR pipelines', 'IMU sensor fusion', 'Spectral analysis', 'Filtering and artifact removal'] },
+    { group: 'Data and infrastructure', items: ['Epic EHR extraction', 'REDCap', 'Clinical data pipelines', 'Automated reporting', 'Reproducible research workflows'] },
+    { group: 'Medical and clinical', items: ['Cardiovascular physiology', 'Anesthesiology research', 'Perioperative monitoring', 'Clinical trial data management', 'Clinical data acquisition'] },
+    { group: 'Hardware and wearables', items: ['ESP32 and nRF52 microcontrollers', 'Embedded firmware: C/C++, FreeRTOS, BLE', 'Hardware bring-up and debug', 'Biosensor integration', 'Wearable device architecture'] },
+    { group: 'Quality and test', items: ['Test methods and V&V', 'Failure analysis', 'ISO 13485', 'ISO 14971', 'FDA 21 CFR Part 820 (QMSR)'] },
+    { group: 'Strategy and leadership', items: ['Product vision', 'Technical architecture', 'Research design', 'Cross-functional communication', 'Venture building'] },
   ],
 }
 
@@ -182,13 +224,6 @@ export const patches = {
 
 export const deepSpace = {
   line: 'If you’re building sensing hardware, write to me.',
-  skills: [
-    { group: 'Firmware', items: 'C/C++, nRF52840, FreeRTOS, BLE' },
-    { group: 'Hardware', items: 'Bring-up and debug' },
-    { group: 'Quality and test', items: 'Test methods and V&V, failure analysis, ISO 13485, ISO 14971' },
-    { group: 'Clinical data', items: 'Acquisition' },
-    { group: 'Software', items: 'MATLAB, Python, React Native, TypeScript' },
-  ],
   footer: '© 2026 Juan Gonzalez Flores',
 }
 

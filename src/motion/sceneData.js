@@ -3,7 +3,10 @@
 //   surfaces: where a chapter's words sit in the scene (inside a shot), as rects
 //   portals:  how the camera leaves this scene for the next one
 //     circle { c, r } (r as a fraction of width) | rect { rect, radius } | counter (the A in the name)
-//     mode: fog (a fogged mirror that clears), enhance (resolve into a matching close-up), glare
+//     mode: veil (fills the opening, mist only at its edges), light (fly through the sun), display (a screen
+//     powers on), enhance (resolve into a matching close-up; align pins the close-up's own circle to c, r),
+//     glare (a burst out of the pupil). A scene inside another (the book) is left by playing its portal back.
+//   void:     the black hole that grows to frame the last words: centre, shadow radius, [T start, T full]
 //   fx:       ambient life
 //     lights  [x, y, radius, strength, rgb, kind] kind 0 breathe, 1 torch flicker, 2 screen
 //     waves   [x, y, w, h, ampX, ampY, frequency, speed] cloth and flags
@@ -20,7 +23,7 @@ const CYAN = [0.4, 0.8, 1]
 
 const intro = {
   intro: true,
-  portals: { chronicle: { shape: 'counter', mode: 'fog', rim: [1, 0.92, 0.76] } },
+  portals: { chronicle: { shape: 'counter', mode: 'veil', rim: [1, 0.92, 0.76] } },
 }
 
 const eye = {
@@ -37,6 +40,28 @@ const eye = {
   },
 }
 
+// the scholar's book, straight on: flat pages for the Arsenal to be printed on and turned
+const PAGE_L = [0.17, 0.105, 0.327, 0.755]
+const PAGE_R = [0.501, 0.105, 0.327, 0.755]
+const book = {
+  src: 'scenes/book.webp',
+  w: 2048,
+  h: 1152,
+  focus: [0.5, 0.48],
+  shots: { spread: [0.135, 0.075, 0.73, 0.83], pageR: [0.49, 0.088, 0.35, 0.79] },
+  surfaces: { spread: [PAGE_L[0], PAGE_L[1], PAGE_R[0] + PAGE_R[2] - PAGE_L[0], PAGE_L[3]], pageR: PAGE_R },
+  pages: { left: PAGE_L, right: PAGE_R },
+  portals: {},
+  fx: {
+    lights: [
+      [0.04, 0.22, 0.05, 0.35, LAMP, 0],
+      [0.07, 0.02, 0.03, 0.35, LAMP, 1],
+      [0.83, 0.03, 0.03, 0.4, LAMP, 1],
+      [0.5, 0.48, 0.3, 0.07, [1, 0.92, 0.7], 0],
+    ],
+  },
+}
+
 const DESKTOP_SCENES = {
   intro,
   chronicle: {
@@ -46,7 +71,7 @@ const DESKTOP_SCENES = {
     focus: [0.5, 0.45],
     shots: { scroll: [0.138, 0.205, 0.17, 0.64] },
     surfaces: { scroll: [0.153, 0.262, 0.14, 0.53] },
-    portals: { arsenal: { shape: 'circle', c: [0.5, 0.128], r: 0.061, mode: 'fog', rim: [1, 0.78, 0.42] } },
+    portals: { arsenal: { shape: 'circle', c: [0.5, 0.128], r: 0.061, mode: 'light' } },
     fx: {
       lights: [
         [0.5, 0.128, 0.1, 0.22, GOLD, 0],
@@ -74,9 +99,10 @@ const DESKTOP_SCENES = {
     w: 2048,
     h: 1152,
     focus: [0.5, 0.52],
-    shots: { book: [0.372, 0.495, 0.256, 0.235] },
-    surfaces: { book: [0.386, 0.532, 0.228, 0.178] },
-    portals: { campaigns: { shape: 'rect', rect: [0.166, 0.47, 0.094, 0.15], radius: 0.002, mode: 'fog', rim: [0.55, 0.82, 1] } },
+    portals: {
+      book: { shape: 'circle', c: [0.498, 0.605], r: 0.135, mode: 'enhance', align: { c: [0.4985, 0.48], r: 0.3635 } },
+      campaigns: { shape: 'rect', rect: [0.166, 0.47, 0.094, 0.15], radius: 0.002, mode: 'display' },
+    },
     fx: {
       lights: [
         [0.223, 0.39, 0.05, 0.3, LAMP, 0],
@@ -114,13 +140,15 @@ const DESKTOP_SCENES = {
     },
   },
   eye,
+  book,
   astherion: {
     src: 'scenes/astherion.webp',
     w: 2048,
     h: 1152,
     focus: [0.5, 0.42],
-    shots: { visor: [0.418, 0.168, 0.154, 0.214] },
-    surfaces: { hud: [0.437, 0.196, 0.116, 0.154] },
+    shots: { visor: [0.418, 0.168, 0.154, 0.214], hole: [0.735, 0.05, 0.18, 0.24], core: [0.775, 0.105, 0.1, 0.13] },
+    surfaces: { hud: [0.428, 0.18, 0.137, 0.178] },
+    void: { c: [0.825, 0.17], r: 0.04, grow: [5.12, 5.34] },
     portals: {},
     fx: {
       lights: [
@@ -143,7 +171,7 @@ const PHONE_SCENES = {
     focus: [0.5, 0.45],
     shots: { scroll: [0.14, 0.325, 0.348, 0.425] },
     surfaces: { scroll: [0.17, 0.362, 0.288, 0.358] },
-    portals: { arsenal: { shape: 'circle', c: [0.5, 0.161], r: 0.115, mode: 'fog', rim: [1, 0.78, 0.42] } },
+    portals: { arsenal: { shape: 'circle', c: [0.5, 0.161], r: 0.115, mode: 'light' } },
     fx: {
       lights: [
         [0.5, 0.161, 0.17, 0.22, GOLD, 0],
@@ -167,9 +195,10 @@ const PHONE_SCENES = {
     w: 1152,
     h: 2048,
     focus: [0.5, 0.5],
-    shots: { pageL: [0.282, 0.49, 0.222, 0.13], pageR: [0.5, 0.49, 0.222, 0.13] },
-    surfaces: { book: [0.296, 0.517, 0.412, 0.09] },
-    portals: { campaigns: { shape: 'rect', rect: [0.135, 0.442, 0.108, 0.07], radius: 0.003, mode: 'fog', rim: [0.55, 0.82, 1] } },
+    portals: {
+      book: { shape: 'circle', c: [0.5, 0.56], r: 0.2435, mode: 'enhance', align: { c: [0.4985, 0.48], r: 0.3635 } },
+      campaigns: { shape: 'rect', rect: [0.135, 0.442, 0.108, 0.07], radius: 0.003, mode: 'display' },
+    },
     fx: {
       lights: [
         [0.19, 0.405, 0.06, 0.3, LAMP, 0],
@@ -200,13 +229,15 @@ const PHONE_SCENES = {
     },
   },
   eye,
+  book,
   astherion: {
     src: 'scenes/astherion-phone.webp',
     w: 1152,
     h: 2048,
     focus: [0.5, 0.42],
-    shots: { visor: [0.392, 0.304, 0.236, 0.108] },
-    surfaces: { hud: [0.402, 0.313, 0.216, 0.091] },
+    shots: { visor: [0.335, 0.295, 0.345, 0.125], hole: [0.373, 0.02, 0.32, 0.34], core: [0.41, 0.0405, 0.246, 0.2615] },
+    surfaces: { hud: [0.355, 0.305, 0.305, 0.105] },
+    void: { c: [0.533, 0.109], r: 0.05, grow: [5.12, 5.34] },
     portals: {},
     fx: {
       lights: [[0.533, 0.109, 0.1, 0.22, GOLD, 0]],
@@ -219,19 +250,20 @@ const PHONE_SCENES = {
 
 // Story position T: section i of the page runs from T = i to T = i + 1
 // (0 top, 1 chronicle, 2 arsenal, 3 campaigns, 4 astherion, 5 frontier).
-const head = [
+const timeline = (bookShot) => [
   [0.0, 'intro', 'wide'],
   [0.07, 'intro', 'wide'],
   [1.0, 'chronicle', 'wide'],
-  [1.06, 'chronicle', 'wide'],
-  [1.2, 'chronicle', 'scroll'],
-  [1.72, 'chronicle', 'scroll'],
-  [1.82, 'chronicle', 'wide'],
+  [1.05, 'chronicle', 'wide'],
+  [1.16, 'chronicle', 'scroll'],
+  [1.76, 'chronicle', 'scroll'],
+  [1.84, 'chronicle', 'wide'],
   [2.0, 'arsenal', 'wide'],
-  [2.06, 'arsenal', 'wide'],
-]
-const tail = [
-  [2.72, 'arsenal', 'wide'],
+  [2.05, 'arsenal', 'wide'],
+  [2.17, 'book', bookShot],
+  [2.7, 'book', bookShot],
+  [2.82, 'arsenal', 'wide'],
+  [2.86, 'arsenal', 'wide'],
   [3.0, 'campaigns', 'wide'],
   [3.05, 'campaigns', 'wide'],
   [3.18, 'campaigns', 'screen'],
@@ -242,25 +274,18 @@ const tail = [
   [4.3, 'astherion', 'wide'],
   [4.36, 'astherion', 'wide'],
   [4.48, 'astherion', 'visor'],
-  [6.0, 'astherion', 'visor'],
+  [5.0, 'astherion', 'visor'],
+  [5.2, 'astherion', 'hole'],
+  [6.0, 'astherion', 'core'],
 ]
 
-const surfaces = (bookRef) => [
-  { sel: '#chronicle .surface', scene: 'chronicle', rect: 'scroll', kref: 'scroll', read: [1.22, 1.7] },
-  { sel: '#arsenal .surface', scene: 'arsenal', rect: 'book', kref: bookRef },
+const surfaces = (bookShot) => [
+  { sel: '#chronicle .surface', scene: 'chronicle', rect: 'scroll', kref: 'scroll', read: [1.18, 1.74] },
+  { sel: '#arsenal .surface', scene: 'book', rect: bookShot, kref: bookShot, book: { mode: bookShot === 'spread' ? 'spread' : 'single', read: [2.19, 2.69] } },
   { sel: '#campaigns .surface', scene: 'campaigns', rect: 'screen', kref: 'screen', read: [3.2, 3.74] },
-  { sel: '#astherion .surface', scene: 'astherion', rect: 'hud', kref: 'visor', read: [4.5, 4.94], when: [-1, 4.98] },
-  { sel: '#frontier .surface', scene: 'astherion', rect: 'hud', kref: 'visor', read: [5.08, 5.75], when: [5.02, 99] },
+  { sel: '#astherion .surface', scene: 'astherion', rect: 'hud', kref: 'visor', read: [4.5, 4.95], when: [-1, 4.99] },
+  { sel: '#frontier .surface', scene: 'astherion', void: true, read: [5.34, 5.85], when: [5.22, 99] },
 ]
 
-export const DESKTOP = {
-  scenes: DESKTOP_SCENES,
-  timeline: [...head, [2.2, 'arsenal', 'book'], [2.62, 'arsenal', 'book'], ...tail],
-  surfaces: surfaces('book'),
-}
-
-export const PHONE = {
-  scenes: PHONE_SCENES,
-  timeline: [...head, [2.2, 'arsenal', 'pageL'], [2.38, 'arsenal', 'pageL'], [2.48, 'arsenal', 'pageR'], [2.64, 'arsenal', 'pageR'], ...tail],
-  surfaces: surfaces('pageL'),
-}
+export const DESKTOP = { scenes: DESKTOP_SCENES, timeline: timeline('spread'), surfaces: surfaces('spread') }
+export const PHONE = { scenes: PHONE_SCENES, timeline: timeline('pageR'), surfaces: surfaces('pageR') }

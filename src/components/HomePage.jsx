@@ -6,6 +6,7 @@ import {
   orbit,
   patches,
   deepSpace,
+  arsenal,
   site,
   sections,
 } from "../content.js";
@@ -45,14 +46,12 @@ function Role({ org, role, place, dates, contract }) {
 }
 
 function HallEntry({ e }) {
+  const when = [e.dates, e.place].filter(Boolean).join(", ");
   return (
     <article className="entry">
       <h3 className="entry__org">{e.org}</h3>
       <p className="entry__role">{e.role}</p>
-      <p className="mono entry__dates">
-        {e.dates}
-        {e.place ? `, ${e.place}` : ""}
-      </p>
+      {when && <p className="mono entry__dates">{when}</p>}
       {e.text && <p>{e.text}</p>}
     </article>
   );
@@ -152,26 +151,16 @@ export default function HomePage() {
                   <h2 id="chronicle-h" className="chapter__title">
                     {sections.chronicle.title}
                   </h2>
-                  <p className="chapter__sub">{sections.chronicle.sub}</p>
-                  {hall.entries.map((e) => (
-                    <HallEntry key={e.org} e={e} />
-                  ))}
-                  <article className="entry">
-                    <h3 className="entry__org">{firstLight.org}</h3>
-                    <p className="entry__role">{firstLight.role}</p>
-                    <p className="mono entry__dates">
-                      {firstLight.dates}, {firstLight.place}
-                    </p>
-                  </article>
-                  <article className="entry">
-                    <h3 className="entry__org">{thinAir.org}</h3>
-                    <p className="entry__role">
-                      {thinAir.role}. {thinAir.contract}.
-                    </p>
-                    <p className="mono entry__dates">
-                      {thinAir.dates}, {thinAir.place}
-                    </p>
-                  </article>
+                  <div className="story">
+                    {hall.story.map((p) => (
+                      <p key={p}>{p}</p>
+                    ))}
+                  </div>
+                  <div className="record">
+                    {hall.entries.map((e) => (
+                      <HallEntry key={e.org} e={e} />
+                    ))}
+                  </div>
                   <p className="surface__end" aria-hidden="true">
                     ❦
                   </p>
@@ -186,38 +175,26 @@ export default function HomePage() {
             >
               <SceneStill id="arsenal" />
               <div className="copy surface surface--book">
-                <div className="page page--l">
+                <div className="book__source">
                   <p className="chapter__index mono" aria-hidden="true">
                     02 / 05
                   </p>
-                  <h2 id="arsenal-h" className="chapter__title">
-                    {sections.arsenal.title}
-                  </h2>
-                  <p className="chapter__sub">{sections.arsenal.sub}</p>
-                  <dl className="skills skills--arsenal">
-                    {deepSpace.skills.slice(0, 2).map((s) => (
-                      <div key={s.group}>
-                        <dt>{s.group}</dt>
-                        <dd>{s.items}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p className="folio" aria-hidden="true">
-                    ii
-                  </p>
-                </div>
-                <div className="page page--r">
-                  <dl className="skills skills--arsenal">
-                    {deepSpace.skills.slice(2).map((s) => (
-                      <div key={s.group}>
-                        <dt>{s.group}</dt>
-                        <dd>{s.items}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p className="folio" aria-hidden="true">
-                    iii
-                  </p>
+                  <div className="book__title">
+                    <h2 id="arsenal-h" className="chapter__title">
+                      {sections.arsenal.title}
+                    </h2>
+                    <p className="chapter__sub">{sections.arsenal.sub}</p>
+                  </div>
+                  {arsenal.groups.map((g) => (
+                    <div className="skillset" key={g.group}>
+                      <h3 className="skillset__h">{g.group}</h3>
+                      <ul className="skillset__list">
+                        {g.items.map((i) => (
+                          <li key={i}>{i}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
                 </div>
               </div>
             </section>
@@ -239,25 +216,36 @@ export default function HomePage() {
                   <p className="chapter__sub">{sections.campaigns.sub}</p>
                   <div className="campaign">
                     <h3 className="entry__org">{firstLight.org}</h3>
+                    <p className="mono campaign__role">
+                      {firstLight.role}, {firstLight.dates}
+                    </p>
                     <div className="prose">
                       {firstLight.paragraphs.map((p) => (
                         <p key={p}>{p}</p>
                       ))}
                       <p className="tools">{firstLight.tools}</p>
                     </div>
+                    <div className="patches patches--role">
+                      <Patch patch={patches.utsw} preset="ascent" />
+                    </div>
                   </div>
                   <div className="campaign">
                     <h3 className="entry__org">{thinAir.org}</h3>
+                    <p className="mono campaign__role">
+                      {thinAir.role}. {thinAir.contract}. {thinAir.dates}
+                    </p>
                     <div className="prose">
                       {thinAir.paragraphs.map((p) => (
                         <p key={p}>{p}</p>
                       ))}
                       <p className="tools">{thinAir.tools}</p>
                     </div>
+                    <div className="patches patches--role">
+                      <Patch patch={patches.abbott} preset="ascent" />
+                    </div>
                   </div>
-                  <div className="patches patches--five">
-                    <Patch patch={patches.utsw} preset="ascent" />
-                    <Patch patch={patches.abbott} preset="ascent" />
+                  <h3 className="projects__h">Projects</h3>
+                  <div className="patches patches--projects">
                     <Patch patch={patches.thermal} preset="ascent" />
                     <Patch patch={patches.cnn} preset="ascent" />
                     <Patch patch={patches.wavy} preset="ascent" />
@@ -310,7 +298,7 @@ export default function HomePage() {
               className="chapter env-deep"
               aria-labelledby="frontier-h"
             >
-              <div className="copy copy--wide surface surface--hud surface--comms">
+              <div className="copy copy--wide surface surface--void">
                 <div className="surface__scroll">
                   <p className="chapter__index mono" aria-hidden="true">
                     05 / 05

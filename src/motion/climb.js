@@ -8,6 +8,7 @@ import Lenis from 'lenis'
 import { altitudeReadout } from './altitude.js'
 import { createWorld, apply } from './world.js'
 import { createName } from './name.js'
+import { createBook } from './book.js'
 import { DESKTOP, PHONE } from './sceneData.js'
 import { startParticles } from './particles.js'
 
@@ -66,58 +67,92 @@ function surfaceRunner(world, data) {
   list.forEach((s) => {
     s.inner = s.el.querySelector('.surface__scroll') || s.el
     s.el.classList.add('is-placed')
+    if (s.book) {
+      const sc = data.scenes[s.scene]
+      s.bookApi = createBook(s.el, { mode: s.book.mode, src: sc.src, pages: sc.pages })
+    }
   })
   const set = (s, key, value, fn) => {
     if (s.last[key] === value) return
     s.last[key] = value
     fn(value)
   }
+  const hide = (s) =>
+    set(s, 'o', 0, () => {
+      s.el.style.opacity = '0'
+      s.el.style.pointerEvents = 'none'
+    })
+  const show = (s, alpha) =>
+    set(s, 'o', Math.round(alpha * 100) / 100, (v) => {
+      s.el.style.opacity = String(v)
+      s.el.style.pointerEvents = v > 0.6 ? 'auto' : 'none'
+    })
+  const size = (s, w, h) =>
+    set(s, 'w', Math.round(w) + 'x' + Math.round(h), () => {
+      s.el.style.width = Math.round(w) + 'px'
+      s.el.style.height = Math.round(h) + 'px'
+      s.el.style.setProperty('--u', (w / 100).toFixed(3) + 'px')
+    })
+  const read = (s, T) => {
+    if (!s.read || !s.inner) return
+    const p = clamp((T - s.read[0]) / (s.read[1] - s.read[0]), 0, 1)
+    const max = s.inner.scrollHeight - s.inner.clientHeight
+    s.inner.scrollTop = Math.round(p * max)
+  }
+  const window_ = (s, T) => (s.when ? smooth((T - s.when[0]) / 0.04) * smooth((s.when[1] - T) / 0.04) : 1)
+
   return {
     list,
     update(f) {
       for (const s of list) {
+        // the last words sit inside the black hole, centred on it, as large as its opening
+        if (s.void) {
+          const alpha = f.void ? window_(s, f.T) * smooth((f.void.g - 0.6) / 0.4) : 0
+          if (alpha < 0.002) {
+            hide(s)
+            continue
+          }
+          const d = Math.round(f.void.r * 2 * 0.8)
+          size(s, d, d)
+          set(s, 't', `translate(${Math.round(f.void.c[0] - d / 2)}px, ${Math.round(f.void.c[1] - d / 2)}px)`, (v) => (s.el.style.transform = v))
+          show(s, alpha)
+          read(s, f.T)
+          continue
+        }
         const sc = data.scenes[s.scene]
         let alpha = 0
-        const cam = f.a === s.scene ? f.camAd : null
+        let cam = null
+        if (f.a === s.scene) {
+          cam = f.camAd
+          if (f.b) alpha = 1 - smooth(f.t / 0.2)
+          else alpha = 1
+        } else if (f.b === s.scene) {
+          // the close-up being entered (or left): its words come up as it resolves
+          cam = f.camBd
+          alpha = smooth((f.t - 0.6) / 0.35)
+        }
         const ref = world.shotCam(s.scene, s.kref)
         if (cam) {
           const k = cam.s / ref.s
           // in when the close-up arrives; out when the camera flies past it into a portal
-          alpha = smooth((k - 0.62) / 0.34) * (1 - smooth((k - 1.06) / 0.3))
-          if (f.b) alpha *= 1 - smooth(f.t / 0.2)
-          if (s.when) alpha *= smooth((f.T - s.when[0]) / 0.04) * smooth((s.when[1] - f.T) / 0.04)
+          alpha *= smooth((k - 0.62) / 0.34) * (1 - smooth((k - 1.06) / 0.3)) * window_(s, f.T)
         }
-        if (alpha < 0.002) {
-          set(s, 'o', 0, () => {
-            s.el.style.opacity = '0'
-            s.el.style.pointerEvents = 'none'
-          })
+        if (!cam || alpha < 0.002) {
+          hide(s)
           continue
         }
         const r = sc.surfaces[s.rect]
         const x = r[0] * sc.w
         const y = r[1] * sc.h
-        const w = r[2] * sc.w * ref.s
-        const h = r[3] * sc.h * ref.s
-        set(s, 'w', Math.round(w) + 'x' + Math.round(h), () => {
-          s.el.style.width = Math.round(w) + 'px'
-          s.el.style.height = Math.round(h) + 'px'
-          s.el.style.setProperty('--u', (w / 100).toFixed(3) + 'px')
-        })
+        size(s, r[2] * sc.w * ref.s, r[3] * sc.h * ref.s)
         const k = cam.s / ref.s
         const still = Math.abs(k - 1) < 0.003
         const [sx, sy] = apply(cam, x, y)
         const tr = still ? `translate(${Math.round(sx)}px, ${Math.round(sy)}px)` : `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) scale(${k.toFixed(4)})`
         set(s, 't', tr, (v) => (s.el.style.transform = v))
-        set(s, 'o', Math.round(alpha * 100) / 100, (v) => {
-          s.el.style.opacity = String(v)
-          s.el.style.pointerEvents = v > 0.6 ? 'auto' : 'none'
-        })
-        if (s.read && s.inner) {
-          const p = clamp((f.T - s.read[0]) / (s.read[1] - s.read[0]), 0, 1)
-          const max = s.inner.scrollHeight - s.inner.clientHeight
-          s.inner.scrollTop = Math.round(p * max)
-        }
+        show(s, alpha)
+        read(s, f.T)
+        if (s.bookApi) s.bookApi.update(f.T, s.book.read)
       }
     },
   }

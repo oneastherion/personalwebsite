@@ -42,9 +42,12 @@ ok('home: description', home.includes(content.site.description))
 ok('home: canonical, JSON-LD Person', home.includes('rel="canonical" href="https://www.juangonzalezflores.com/"') && home.includes('"@type":"Person"'))
 
 // 2. Retired claims never appear anywhere in the HTML.
-const banned = ['16 sensors', 'PPG', '7 units', 'Nordic SDK', 'Clinical Research Data Engineer', '820.198', 'KiCad', 'PCB', 'Visionary', 'Astheríon', 'NFI', 'ASTS', 'VEQ', 'revolutionary', 'cutting-edge', 'game-changing', 'unleash', 'elevate', 'empower', 'seamless', 'core body temperature', 'hydration', 'posture', 'wearable']
+const banned = ['16 sensors', 'PPG', '7 units', 'Nordic SDK', 'Clinical Research Data Engineer', '820.198', 'KiCad', 'PCB', 'Visionary', 'Astheríon', 'NFI', 'ASTS', 'VEQ', 'revolutionary', 'cutting-edge', 'game-changing', 'unleash', 'elevate', 'empower', 'seamless', 'core body temperature', 'hydration', 'posture']
 const both = (homeText + ' ' + logText)
 ok('no retired claims or hype words', banned.every((b) => !both.toLowerCase().includes(b.toLowerCase())), banned.filter((b) => both.toLowerCase().includes(b.toLowerCase())).join(', '))
+// The product is a sensor-integrated performance garment, never "a wearable", in the Astherion chapter and log.
+const chapter = text((home.match(/<section id="astherion"[\s\S]*?<\/section>/) || [''])[0])
+ok('Astherion never called a wearable', !/wearable/i.test(chapter + ' ' + logText))
 ok('no em dashes in copy', !both.includes('—'))
 ok('no exclamation points in copy', !/!/.test(both.replace(/<!--.*?-->/g, '')))
 

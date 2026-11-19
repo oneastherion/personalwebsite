@@ -1,8 +1,14 @@
 // One program, two passes per frame.
 // Pass 0 paints the current scene full screen. Pass 1 paints the next scene inside the portal it is entered
-// through (the A in the name, the sun, a screen, an eye), with the portal's effect: a fogged mirror that clears,
-// a soft "enhance" crossfade, or a glare. Every scene also gets its ambient life here: flickering lights,
-// rippling cloth, drifting mist, twinkling stars and a slow swirl.
+// through, with that portal's effect:
+//   0 veil     the A in the name: the next scene fills the opening, with mist only along its edges
+//   1 enhance  a close-up resolves out of the wide shot through a soft iris (the book, the eye)
+//   2 glare    a burst of light out of the pupil
+//   3 light    the camera flies through the sun: it passes the screen, everything goes to light, the next
+//              scene emerges out of it
+//   4 display  a screen in the scene powers on with the next scene, then the camera goes through it
+// Every scene also gets its ambient life here: flickering lights, rippling cloth, drifting mist, twinkling
+// stars and a slow swirl. The last scene can open a black hole (uVoid) that grows to frame the final words.
 
 export const VERT = `#version 300 es
 in vec2 aPos;
@@ -38,6 +44,7 @@ uniform vec4 uTwinkle[2];    // rect
 uniform vec2 uTwinkleP;      // luminance threshold, strength
 uniform int uTwinkles;
 uniform vec4 uSwirl;         // cx, cy, radius (fraction of width), strength
+uniform vec4 uVoid;          // black hole: cx, cy, radius (css px), strength
 
 // portal (pass 1)
 uniform int uShape;          // 0 circle, 1 rect, 2 polygon
@@ -46,12 +53,9 @@ uniform float uRadius;
 uniform vec2 uPoly[8];
 uniform int uPolyN;
 uniform float uT;
-uniform int uMode;           // 0 fog mirror, 1 enhance, 2 glare
+uniform int uMode;           // 0 veil, 1 enhance, 2 glare, 3 light, 4 display
+uniform float uBand;         // width of the misted edge, css px
 uniform vec3 uRim;
-uniform int uIntroA;
-uniform sampler2D uTexA;
-uniform vec2 uSizeA;
-uniform vec3 uCamA;
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) {
@@ -146,24 +150,35 @@ float outside(vec2 uv) {
 }
 vec3 edge(vec2 uv) { return textureLod(uTex, clamp(uv, 0.0, 1.0), 7.0).rgb * 0.35; }
 
+// gravitational lensing around the growing black hole: light from behind it bends into a ring
+vec2 lens(vec2 p) {
+  if (uVoid.w <= 0.0) return p;
+  vec2 v = p - uVoid.xy;
+  float dd = max(length(v), 1.0);
+  float r = uVoid.z;
+  if (dd <= r) return p;
+  return uVoid.xy + v * (1.0 - 0.82 * uVoid.w * r * r / (dd * dd));
+}
+vec3 voidAt(vec3 col, vec2 p) {
+  if (uVoid.w <= 0.0) return col;
+  float dd = length(p - uVoid.xy);
+  float r = uVoid.z;
+  float inside = 1.0 - smoothstep(r - 1.5, r + 1.5, dd);
+  vec3 deep = vec3(0.006, 0.006, 0.01) + vec3(0.02, 0.016, 0.01) * smoothstep(r * 0.2, r, dd);
+  col = mix(col, deep, inside * uVoid.w);
+  float ring = exp(-abs(dd - r * 1.015) / (1.2 + r * 0.008));
+  float halo = exp(-max(dd - r, 0.0) / (r * 0.22)) * (1.0 - inside);
+  col += vec3(1.0, 0.8, 0.48) * (ring * 0.95 + halo * 0.22) * uVoid.w;
+  return col;
+}
+
 vec3 sceneAt(vec2 p) {
   if (uIntro == 1) return introAt(p);
-  vec2 uv = sceneUv(p);
+  vec2 pl = lens(p);
+  vec2 uv = sceneUv(pl);
   vec3 col = ambient(texture(uTex, uv).rgb, uv);
-  return mix(col, edge(uv), outside(uv));
-}
-
-vec3 sceneAtBlur(vec2 p, float lod) {
-  if (uIntro == 1) return introAt(p);
-  vec2 uv = sceneUv(p);
-  vec3 col = ambient(textureLod(uTex, uv, lod).rgb, uv);
-  return mix(col, edge(uv), outside(uv));
-}
-
-vec3 mirrorA(vec2 p, float lod) {
-  if (uIntroA == 1) return introAt(p);
-  vec2 uv = (p - uCamA.yz) / uCamA.x / uSizeA;
-  return textureLod(uTexA, uv, lod).rgb;
+  col = mix(col, edge(uv), outside(uv));
+  return voidAt(col, p);
 }
 
 float sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
@@ -224,29 +239,51 @@ void main() {
     return;
   }
 
-  // fogged mirror: first a reflection of where we are, then mist, then the mist parts on the next scene
-  float feather = 1.5;
-  float mask = max(1.0 - smoothstep(-feather, feather, d), take);
-  float f = fbm(pn * 1.6 + vec2(uTime * 0.05, -uTime * 0.035) + t * 1.2);
-  float clearAt = mix(-0.25, 1.15, smoothstep(0.42, 0.95, t));
-  float vis = smoothstep(f - 0.12, f + 0.12, clearAt);
-  vec2 o = (vec2(fbm(pn * 2.0 + 3.1 + uTime * 0.04), fbm(pn * 2.0 - 7.7 - uTime * 0.04)) - 0.5) * R * 0.35 * (1.0 - vis);
-  vec3 next = sceneAtBlur(p + o, 2.5 * (1.0 - vis));
-  vec3 sharp = sceneAt(p);
-  vec2 pm = vec2(2.0 * c.x - p.x, p.y) + o * 0.4;
-  vec3 mir = mirrorA(pm, 3.0);
-  float lum = dot(mir, vec3(0.3, 0.59, 0.11));
-  mir = mix(vec3(lum), mir, 0.55) * vec3(1.02, 1.0, 0.96) * 0.95;
-  float sheen = smoothstep(0.16, 0.0, abs(dot(pn, normalize(vec2(1.0, -0.7))) - (t * 4.0 - 1.6))) * 0.35;
-  mir += vec3(1.0, 0.96, 0.88) * sheen;
-  vec3 fogCol = mix(vec3(0.86, 0.84, 0.8), uRim, 0.3) * (0.62 + 0.45 * f);
-  vec3 col = mix(mir, next, smoothstep(0.08, 0.4, t));
-  float fog = smoothstep(0.03, 0.28, t) * (1.0 - vis);
-  col = mix(col, fogCol, fog * 0.88);
-  col = mix(col, sharp, vis * smoothstep(0.5, 0.75, t));
-  // where the portal is wider than the next scene, it is filled with lit mist rather than darkness
-  col = mix(col, fogCol * (0.9 + 0.25 * f), outside(sceneUv(p)) * (1.0 - take));
-  float rim = exp(-abs(d) / (3.0 + R * 0.05)) * (1.0 - smoothstep(0.55, 0.85, t));
-  outColor = vec4(col * mask + uRim * rim * 0.8, mask);
+  if (uMode == 3) {
+    // light: the sun passes the edges of the screen, everything goes to light, the next scene comes out of it
+    float u = smoothstep(0.5, 0.95, t);
+    float L = length(uRes) / uDpr;
+    float inSun = 1.0 - smoothstep(-2.0, 2.0, d);
+    float glow = exp(-max(d, 0.0) / (R * 0.35 + L * 0.25 * t)) * smoothstep(0.0, 0.45, t);
+    float flash = pow(clamp(sin(3.14159 * clamp((t - 0.2) / 0.75, 0.0, 1.0)), 0.0, 1.0), 1.6);
+    vec3 warm = vec3(1.0, 0.9, 0.7);
+    vec3 lightCol = warm * (inSun * smoothstep(0.15, 0.5, t) * 0.9 + glow * 0.55 + flash * 1.15) * (1.0 - u * 0.85);
+    outColor = vec4(sceneAt(p) * u + lightCol, u);
+    return;
+  }
+
+  if (uMode == 4) {
+    // display: the screen powers on with the next scene, scanlines and glass fade as the camera goes in
+    float inside = max(1.0 - smoothstep(-1.2, 1.2, d), take);
+    float on = smoothstep(0.0, 0.22, t);
+    float disp = 1.0 - smoothstep(0.35, 0.85, t);
+    vec3 col = sceneAt(p);
+    float scan = 0.9 + 0.1 * sin(p.y * 3.14159 * 0.66);
+    col = mix(col, col * vec3(0.86, 0.96, 1.12) * scan, 0.55 * disp);
+    float vig = 1.0 - 0.35 * disp * smoothstep(0.4, 1.3, length(pn * vec2(0.8, 1.0)));
+    col *= vig;
+    col = mix(vec3(0.03, 0.07, 0.16), col, on);
+    col += vec3(0.5, 0.75, 1.0) * 0.12 * disp * (1.0 - smoothstep(0.0, 0.9, length(pn)));
+    float halo = exp(-max(d, 0.0) / (6.0 + R * 0.12)) * disp * (1.0 - inside) * on;
+    outColor = vec4(col * inside + vec3(0.45, 0.7, 1.0) * halo * 0.45, inside);
+    return;
+  }
+
+  // veil: the next scene fills the opening; mist lives only along its edges and lifts as we pass through
+  // only the opening itself: by the end of the move it already covers the whole screen
+  float mask = max(1.0 - smoothstep(-1.2, 1.2, d), smoothstep(0.97, 1.0, t));
+  vec3 col = sceneAt(p);
+  float f = fbm(pn * 2.2 + vec2(uTime * 0.06, -uTime * 0.045));
+  float edgeMist = (1.0 - smoothstep(0.0, uBand, -d)) * (0.55 + 0.45 * f);
+  float early = 1.0 - smoothstep(0.0, 0.3, t);
+  float clearR = mix(-0.2, 2.2, smoothstep(0.0, 0.3, t));
+  float frost = early * (1.0 - smoothstep(clearR - 0.25, clearR + 0.25, length(pn) * (0.9 + 0.3 * f)));
+  vec3 fogCol = mix(vec3(0.9, 0.87, 0.8), uRim, 0.35) * (0.7 + 0.35 * f);
+  float mist = clamp(edgeMist * (1.0 - smoothstep(0.55, 0.9, t)) + frost * 0.85, 0.0, 0.92);
+  col = mix(col, fogCol, mist);
+  float sheen = smoothstep(0.12, 0.0, abs(dot(pn, normalize(vec2(1.0, -0.6))) - (t * 5.0 - 1.2))) * 0.3 * early;
+  col += vec3(1.0, 0.95, 0.85) * sheen;
+  float rim = exp(-abs(d) / (2.0 + uBand * 0.25)) * (1.0 - smoothstep(0.5, 0.85, t));
+  outColor = vec4(col * mask + uRim * rim * 0.6, mask);
 }
 `

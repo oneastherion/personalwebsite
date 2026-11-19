@@ -1,6 +1,7 @@
 // The world: a camera that flies through a chain of still scenes on a scroll timeline.
 // Shots are either a scene's wide view or a close-up on one of its surfaces (the scroll, the book, a screen,
-// the visor). Moving between two scenes goes through a portal in the first one. All cameras are similarities
+// the visor). Moving between two scenes goes through a portal in the first one; moving back out of a scene
+// that sits inside another (the book close-up) plays the same portal in reverse. All cameras are similarities
 // (uniform scale + translate, image px -> css px), so every move is an exponential zoom about a fixed point,
 // which reads as one continuous dolly.
 import { VERT, FRAG } from './shaders.js'
@@ -11,6 +12,7 @@ export const inverse = (a) => sim(1 / a.s, -a.tx / a.s, -a.ty / a.s)
 export const apply = (m, x, y) => [m.s * x + m.tx, m.s * y + m.ty]
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x))
+const MODES = { veil: 0, enhance: 1, glare: 2, light: 3, display: 4 }
 const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
 
 // Z^t for a similarity Z: an exponential zoom about Z's fixed point (or a straight pan when Z has no zoom)
@@ -57,7 +59,6 @@ export function createWorld(canvas, data, { name } = {}) {
     U[key] = gl.getUniformLocation(prog, info.name)
   }
   gl.uniform1i(U.uTex, 0)
-  gl.uniform1i(U.uTexA, 1)
 
   // ---------------------------------------------------------------- textures
   const tex = {}
@@ -144,14 +145,16 @@ export function createWorld(canvas, data, { name } = {}) {
   const portalOf = (from, to) => {
     const p = scenes[from].portals[to]
     if (p.shape === 'counter') {
-      return { ...p, poly: name.counter(), box: name.counterBox(V.W / V.H) }
+      const box = name.counterBox(V.W / V.H)
+      return { ...p, poly: name.counter(), box, band: box[2] * 0.32 }
     }
     const sc = scenes[from]
     if (p.shape === 'circle') {
       const r = p.r * sc.w
-      return { ...p, c: [p.c[0] * sc.w, p.c[1] * sc.h], rpx: r, box: [p.c[0] * sc.w - r, p.c[1] * sc.h - r, 2 * r, 2 * r] }
+      return { ...p, c: [p.c[0] * sc.w, p.c[1] * sc.h], rpx: r, band: r * 0.25, box: [p.c[0] * sc.w - r, p.c[1] * sc.h - r, 2 * r, 2 * r] }
     }
-    return { ...p, box: px(from, p.rect), rpx: (p.radius || 0) * sc.w }
+    const box = px(from, p.rect)
+    return { ...p, box, rpx: (p.radius || 0) * sc.w, band: Math.min(box[2], box[3]) * 0.12 }
   }
   const portalMap = (from, to, portal, Cn) => {
     if (portal.align) {
@@ -170,6 +173,53 @@ export function createWorld(canvas, data, { name } = {}) {
 
   // ---------------------------------------------------------------- the timeline
   const wideness = (shot) => (shot === 'wide' ? 1 : 0)
+  const centre = () => [V.W / 2, V.top + (V.H - V.top) / 2]
+
+  // the scene behind the A: it always fills the opening (covering the part of it that is on screen), so it
+  // sits deeper than the letter and moves a little slower, and it lands exactly on its own shot at the end
+  const behind = (camA, portal, Cn, fallback) => {
+    const pts = portal.poly.map(([x, y]) => apply(camA, x, y))
+    const xs = pts.map((q) => q[0])
+    const ys = pts.map((q) => q[1])
+    const x0 = Math.max(0, Math.min(...xs))
+    const x1 = Math.min(V.W, Math.max(...xs))
+    const y0 = Math.max(0, Math.min(...ys))
+    const y1 = Math.min(V.H, Math.max(...ys))
+    let w = x1 - x0
+    let h = y1 - y0
+    if (w <= 0 || h <= 0) return fallback
+    if (w / h < V.W / V.H) w = (h * V.W) / V.H
+    else h = (w * V.H) / V.W
+    const s = Math.min(1, w / V.W)
+    const cx = (x0 + x1) / 2
+    const cy = (y0 + y1) / 2
+    return compose(sim(s, cx - (s * V.W) / 2, cy - (s * V.H) / 2), Cn)
+  }
+
+  // the move from a parent scene into a child scene through the parent's portal, at progress t
+  const through = (parent, hP, child, hC, t) => {
+    const portal = portalOf(parent, child)
+    const C0 = shotCam(parent, hP)
+    const Cn = shotCam(child, hC)
+    if (portal.mode === 'light') {
+      // into the sun: centre it and keep going until it is far past the edges of the screen
+      const [cx, cy] = centre()
+      const s = (Math.hypot(V.W, V.H) * 3) / portal.rpx
+      const Cend = sim(s, cx - s * portal.c[0], cy - s * portal.c[1])
+      const camA = compose(expo(compose(Cend, inverse(C0)), t), C0)
+      // the next scene comes out of the light, settling from a little too close
+      const u = smooth((t - 0.5) / 0.45)
+      const k = 1 + 0.22 * (1 - u) * (1 - u)
+      const camB = compose(sim(k, cx * (1 - k), cy * (1 - k)), Cn)
+      return { camA, camB, portal }
+    }
+    const P = portalMap(parent, child, portal, Cn)
+    const camA = compose(expo(compose(Cn, compose(inverse(P), inverse(C0))), t), C0)
+    let camB = compose(camA, P)
+    if (portal.shape === 'counter') camB = behind(camA, portal, Cn, camB)
+    return { camA, camB, portal }
+  }
+
   const frameAt = (T) => {
     const tl = timeline
     if (T <= tl[0][0]) T = tl[0][0]
@@ -178,20 +228,22 @@ export function createWorld(canvas, data, { name } = {}) {
     const [T0, s0, h0] = tl[i]
     const [T1, s1, h1] = tl[i + 1]
     const raw = clamp((T - T0) / (T1 - T0 || 1), 0, 1)
-    const C0 = shotCam(s0, h0)
     if (s0 === s1) {
       const t = ease(raw)
+      const C0 = shotCam(s0, h0)
       const C1 = shotCam(s1, h1)
       const Zt = expo(compose(C1, inverse(C0)), t)
       return { a: s0, camA: compose(Zt, C0), wide: wideness(h0) * (1 - t) + wideness(h1) * t, T }
     }
     const t = smooth(raw)
-    const portal = portalOf(s0, s1)
-    const Cn = shotCam(s1, h1)
-    const P = portalMap(s0, s1, portal, Cn)
-    const Zt = expo(compose(Cn, compose(inverse(P), inverse(C0))), t)
-    const camA = compose(Zt, C0)
-    return { a: s0, camA, b: s1, camB: compose(camA, P), t, portal, wide: wideness(h0) * (1 - t) + wideness(h1) * t, T }
+    const wide = wideness(h0) * (1 - t) + wideness(h1) * t
+    if (scenes[s0].portals?.[s1]) {
+      const m = through(s0, h0, s1, h1, t)
+      return { a: s0, camA: m.camA, b: s1, camB: m.camB, t, portal: m.portal, wide, T }
+    }
+    // back out of a scene that sits inside the next one: the same move, played in reverse
+    const m = through(s1, h1, s0, h0, 1 - t)
+    return { a: s1, camA: m.camA, b: s0, camB: m.camB, t: 1 - t, portal: m.portal, wide, T, reverse: true }
   }
 
   // ---------------------------------------------------------------- drawing
@@ -245,6 +297,23 @@ export function createWorld(canvas, data, { name } = {}) {
     const camA = compose(D, f.camA)
     const camB = f.camB ? compose(D, f.camB) : null
     f.camAd = camA
+    f.camBd = camB
+
+    // the black hole: it opens from its own shadow and grows to frame the last words
+    const sv = scenes[f.a].void
+    f.void = null
+    if (sv && !f.b) {
+      const g = smooth((f.T - sv.grow[0]) / (sv.grow[1] - sv.grow[0]))
+      if (g > 0) {
+        const sc = scenes[f.a]
+        const [vx, vy] = apply(camA, sv.c[0] * sc.w, sv.c[1] * sc.h)
+        const r0 = sv.r * sc.w * camA.s
+        const rF = V.phone ? Math.min(V.W * 0.55, (V.H - V.top) * 0.42) : Math.min(V.W, V.H - V.top) * 0.4
+        const r = r0 + (rF * (1 + 0.08 * smooth((f.T - sv.grow[1]) / 0.6)) - r0) * g
+        f.void = { c: [vx, vy], r, g }
+      }
+    }
+    gl.uniform4f(U.uVoid, 0, 0, 0, 0)
 
     // the intro glow follows the name
     const g = name ? name.glow() : [V.W / 2, V.H * 0.36, V.W * 0.3]
@@ -256,7 +325,9 @@ export function createWorld(canvas, data, { name } = {}) {
     gl.disable(gl.BLEND)
     gl.uniform1i(U.uPass, 0)
     setScene(f.a, camA)
+    if (f.void) gl.uniform4f(U.uVoid, f.void.c[0], f.void.c[1], f.void.r, Math.min(1, f.void.g * 3))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.uniform4f(U.uVoid, 0, 0, 0, 0)
 
     if (f.b && f.t > 0) {
       const p = f.portal
@@ -264,12 +335,9 @@ export function createWorld(canvas, data, { name } = {}) {
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
       gl.uniform1i(U.uPass, 1)
       setScene(f.b, camB)
-      gl.uniform1i(U.uIntroA, scenes[f.a].intro ? 1 : 0)
-      gl.uniform2f(U.uSizeA, scenes[f.a].w || 1, scenes[f.a].h || 1)
-      gl.uniform3f(U.uCamA, camA.s, camA.tx, camA.ty)
-      bind(1, f.a)
       gl.uniform1f(U.uT, f.t)
-      gl.uniform1i(U.uMode, p.mode === 'enhance' ? 1 : p.mode === 'glare' ? 2 : 0)
+      gl.uniform1i(U.uMode, MODES[p.mode] || 0)
+      gl.uniform1f(U.uBand, Math.max(4, (p.band || 0) * camA.s))
       gl.uniform3fv(U.uRim, p.rim || [1, 0.9, 0.7])
       if (p.shape === 'counter') {
         const pts = p.poly.map(([x, y]) => apply(camA, x, y))
