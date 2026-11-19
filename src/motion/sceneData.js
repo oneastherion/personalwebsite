@@ -101,7 +101,7 @@ const DESKTOP_SCENES = {
     focus: [0.5, 0.4],
     shots: { screen: [0.124, 0.08, 0.316, 0.372] },
     surfaces: { screen: [0.133, 0.097, 0.298, 0.338] },
-    portals: { eye: { shape: 'circle', c: [0.613, 0.2214], r: 0.006, mode: 'enhance', align: { c: [0.497, 0.5], r: 0.165 } } },
+    portals: { eye: { shape: 'circle', c: [0.6125, 0.2154], r: 0.0055, mode: 'enhance', align: { c: [0.497, 0.5], r: 0.165 } } },
     fx: {
       lights: [
         [0.92, 0.15, 0.05, 0.22, COOL, 0],
@@ -188,7 +188,7 @@ const PHONE_SCENES = {
     focus: [0.5, 0.45],
     shots: { screen: [0.244, 0.036, 0.514, 0.352] },
     surfaces: { screen: [0.258, 0.045, 0.486, 0.334] },
-    portals: { eye: { shape: 'circle', c: [0.59, 0.576], r: 0.0175, mode: 'enhance', align: { c: [0.497, 0.5], r: 0.165 } } },
+    portals: { eye: { shape: 'circle', c: [0.594, 0.5747], r: 0.018, mode: 'enhance', align: { c: [0.497, 0.5], r: 0.165 } } },
     fx: {
       lights: [
         [0.1, 0.03, 0.08, 0.22, COOL, 0],
