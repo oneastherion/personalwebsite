@@ -226,7 +226,7 @@ export default function HomePage() {
                       <p className="tools">{firstLight.tools}</p>
                     </div>
                     <div className="patches patches--role">
-                      <Patch patch={patches.utsw} preset="ascent" />
+                      <Patch patch={patches.utsw} preset="ascent" theme="monitor" />
                     </div>
                   </div>
                   <div className="campaign">
@@ -241,14 +241,14 @@ export default function HomePage() {
                       <p className="tools">{thinAir.tools}</p>
                     </div>
                     <div className="patches patches--role">
-                      <Patch patch={patches.abbott} preset="ascent" />
+                      <Patch patch={patches.abbott} preset="ascent" theme="monitor" />
                     </div>
                   </div>
                   <h3 className="projects__h">Projects</h3>
                   <div className="patches patches--projects">
-                    <Patch patch={patches.thermal} preset="ascent" />
-                    <Patch patch={patches.cnn} preset="ascent" />
-                    <Patch patch={patches.wavy} preset="ascent" />
+                    <Patch patch={patches.thermal} preset="ascent" theme="monitor" />
+                    <Patch patch={patches.cnn} preset="ascent" theme="monitor" />
+                    <Patch patch={patches.wavy} preset="ascent" theme="monitor" />
                   </div>
                 </div>
               </div>
@@ -287,7 +287,7 @@ export default function HomePage() {
                     </p>
                   </div>
                   <div className="patches">
-                    <Patch patch={patches.astherion} preset="orbit" />
+                    <Patch patch={patches.astherion} preset="orbit" theme="hud" />
                   </div>
                 </div>
               </div>

@@ -29,7 +29,7 @@ export function createWorld(canvas, data, { name } = {}) {
   if (!gl) return null
   const { scenes, timeline } = data
 
-  // ---------------------------------------------------------------- GL setup
+  // ---------------------------------------------------------------- GL setup (rebuilt if the context is lost)
   const sh = (type, src) => {
     const s = gl.createShader(type)
     gl.shaderSource(s, src)
@@ -37,42 +37,49 @@ export function createWorld(canvas, data, { name } = {}) {
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s))
     return s
   }
-  const prog = gl.createProgram()
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT))
-  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG))
-  gl.linkProgram(prog)
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog))
-  gl.useProgram(prog)
-  const vao = gl.createVertexArray()
-  gl.bindVertexArray(vao)
-  const buf = gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf)
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-  const aPos = gl.getAttribLocation(prog, 'aPos')
-  gl.enableVertexAttribArray(aPos)
-  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0)
-  const U = {}
-  const n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS)
-  for (let i = 0; i < n; i++) {
-    const info = gl.getActiveUniform(prog, i)
-    const key = info.name.replace(/\[0\]$/, '')
-    U[key] = gl.getUniformLocation(prog, info.name)
+  let U = {}
+  let blank = null
+  const setup = () => {
+    const prog = gl.createProgram()
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT))
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG))
+    gl.linkProgram(prog)
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog))
+    gl.useProgram(prog)
+    gl.bindVertexArray(gl.createVertexArray())
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
+    const aPos = gl.getAttribLocation(prog, 'aPos')
+    gl.enableVertexAttribArray(aPos)
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0)
+    U = {}
+    const n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS)
+    for (let i = 0; i < n; i++) {
+      const info = gl.getActiveUniform(prog, i)
+      U[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(prog, info.name)
+    }
+    gl.uniform1i(U.uTex, 0)
+    blank = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, blank)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([14, 12, 10, 255]))
   }
-  gl.uniform1i(U.uTex, 0)
+  setup()
 
   // ---------------------------------------------------------------- textures
-  const tex = {}
-  const blank = gl.createTexture()
-  gl.bindTexture(gl.TEXTURE_2D, blank)
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([14, 12, 10, 255]))
+  // Only the scenes around the camera are kept on the GPU (phones have little memory to spare): the one in
+  // view, the one before it and the two after it. The rest are released and decoded again when needed.
+  let tex = {}
   const load = (id) => {
     const sc = scenes[id]
     if (!sc.src || tex[id]) return
-    tex[id] = { ready: false, t: gl.createTexture() }
+    const entry = { ready: false, t: null }
+    tex[id] = entry
     const img = new Image()
     img.decoding = 'async'
     img.onload = () => {
-      gl.bindTexture(gl.TEXTURE_2D, tex[id].t)
+      if (tex[id] !== entry || gl.isContextLost()) return
+      entry.t = gl.createTexture()
+      gl.bindTexture(gl.TEXTURE_2D, entry.t)
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img)
       gl.generateMipmap(gl.TEXTURE_2D)
@@ -80,17 +87,45 @@ export function createWorld(canvas, data, { name } = {}) {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-      tex[id].ready = true
+      entry.ready = true
     }
     img.src = sc.src
   }
-  // scenes in story order: the first two now, the rest one after another
-  const order = [...new Set(timeline.map((k) => k[1]))].filter((id) => scenes[id].src)
-  order.forEach((id, i) => setTimeout(() => load(id), i < 2 ? 0 : 350 * i))
+  const release = (id) => {
+    const e = tex[id]
+    if (!e) return
+    if (e.t && !gl.isContextLost()) gl.deleteTexture(e.t)
+    delete tex[id]
+  }
+  // scenes in story order
+  const order = [...new Set(timeline.map((k) => k[1]))]
+  let around = null
+  const retain = (id) => {
+    if (id === around) return
+    around = id
+    const i = Math.max(0, order.indexOf(id))
+    const keep = new Set(order.slice(Math.max(0, i - 1), i + 3))
+    Object.keys(tex).forEach((k) => !keep.has(k) && release(k))
+    // nearest first
+    ;[order[i], order[i + 1], order[i - 1], order[i + 2]].forEach((k, n) => k && setTimeout(() => keep.has(k) && around === id && load(k), n * 120))
+  }
   const bind = (unit, id) => {
     gl.activeTexture(gl.TEXTURE0 + unit)
     gl.bindTexture(gl.TEXTURE_2D, tex[id]?.ready ? tex[id].t : blank)
   }
+
+  // a lost context (iOS reclaims GPU memory under pressure) is rebuilt when the browser gives it back
+  let lost = false
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault()
+    lost = true
+  })
+  canvas.addEventListener('webglcontextrestored', () => {
+    tex = {}
+    around = null
+    setup()
+    lost = false
+  })
 
   // ---------------------------------------------------------------- viewport and cameras
   const V = { W: 1, H: 1, dpr: 1, top: 0, phone: false }
@@ -283,6 +318,8 @@ export function createWorld(canvas, data, { name } = {}) {
   window.addEventListener('pointermove', (e) => (pointer = [(e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1]), { passive: true })
 
   const draw = (f, now) => {
+    if (lost) return
+    retain(f.a)
     size()
     gl.viewport(0, 0, canvas.width, canvas.height)
     gl.uniform2f(U.uRes, canvas.width, canvas.height)
@@ -372,6 +409,6 @@ export function createWorld(canvas, data, { name } = {}) {
       shotCache.clear()
       size()
     },
-    preload: load,
+    retain,
   }
 }

@@ -109,13 +109,52 @@ function Badge({ shape, emblem }) {
   )
 }
 
+// On the lab monitor every card is a channel, the way a bedside monitor shows its vitals: its own colour, a
+// short code and a live trace drawn in the shape of the work behind it.
+export const CHANNELS = {
+  utsw: { code: 'HEMO', color: '#ff5f6d', trace: 'pressure' },
+  abbott: { code: 'GLU', color: '#48d6ff', trace: 'trend' },
+  thermal: { code: 'TEMP', color: '#ffc04d', trace: 'hold' },
+  cnn: { code: 'VOL', color: '#f2f5ff', trace: 'breath' },
+  wavy: { code: 'AUDIO', color: '#c79bff', trace: 'audio' },
+  astherion: { code: 'SUIT', color: '#ffcf7a', trace: 'pulse' },
+}
+
+// one period of each trace over x 0..100, y 0..40 (0 is the top), repeated twice so it can scroll seamlessly
+const PERIOD = {
+  pressure: (o) => `M${o} 31 L${o + 12} 31 C${o + 16} 31 ${o + 17} 7 ${o + 23} 7 C${o + 28} 7 ${o + 30} 19 ${o + 33} 21 C${o + 35} 22 ${o + 36} 17 ${o + 38} 18 C${o + 46} 22 ${o + 70} 30 ${o + 100} 31`,
+  trend: (o) => `M${o} 26 C${o + 18} 26 ${o + 22} 14 ${o + 38} 14 S${o + 58} 22 ${o + 70} 20 S${o + 88} 26 ${o + 100} 26`,
+  hold: (o) => `M${o} 20 C${o + 8} 18 ${o + 12} 22 ${o + 20} 20 S${o + 32} 19 ${o + 40} 21 S${o + 52} 19 ${o + 60} 20 S${o + 72} 22 ${o + 80} 19 S${o + 92} 21 ${o + 100} 20`,
+  breath: (o) => `M${o} 32 C${o + 10} 32 ${o + 18} 8 ${o + 30} 8 C${o + 44} 8 ${o + 56} 30 ${o + 74} 32 L${o + 100} 32`,
+  audio: (o) => {
+    const amp = [2, 6, 3, 11, 5, 14, 7, 3, 9, 16, 6, 12, 4, 8, 2, 5, 10, 3, 7, 2]
+    let d = `M${o} 20`
+    amp.forEach((a, i) => (d += ` L${o + i * 5 + 2.5} ${20 - a} L${o + i * 5 + 5} ${20 + a * 0.8}`))
+    return d
+  },
+  pulse: (o) => `M${o} 24 L${o + 40} 24 L${o + 44} 24 L${o + 47} 10 L${o + 50} 32 L${o + 53} 20 L${o + 56} 24 L${o + 100} 24`,
+}
+
+export function Trace({ kind, className = '' }) {
+  const d = PERIOD[kind] ? PERIOD[kind](0) + ' ' + PERIOD[kind](100).replace(/^M/, 'L') : ''
+  return (
+    <svg className={`trace ${className}`} viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      {kind === 'hold' && <path className="trace__set" d="M0 20 H100" />}
+      <g className="trace__run">
+        <path className="trace__glow" d={d} />
+        <path className="trace__line" d={d} />
+      </g>
+    </svg>
+  )
+}
+
 function motionIsOn() {
   return typeof document !== 'undefined' && document.documentElement.getAttribute('data-motion') === 'on'
 }
 
 const isPhone = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 899px)').matches
 
-export function Patch({ patch, preset = 'ascent', className = '' }) {
+export function Patch({ patch, preset = 'ascent', className = '', theme = 'glass' }) {
   const { open, openPatch, close } = useContext(Ctx)
   const btn = useRef(null)
   const panel = useRef(null)
@@ -165,12 +204,15 @@ export function Patch({ patch, preset = 'ascent', className = '' }) {
   }, [isOpen, close])
 
   const from = phone ? { y: '100%' } : { x: '100%' }
+  const ch = CHANNELS[patch.id] || CHANNELS.astherion
+  const tone = theme === 'glass' ? undefined : { '--ch': ch.color }
   return (
     <div className={`patch-slot ${className}`} data-patch={patch.id}>
       <button
         ref={btn}
         type="button"
-        className="card"
+        className={`card card--${theme}`}
+        style={tone}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-controls={`panel-${patch.id}`}
@@ -178,9 +220,16 @@ export function Patch({ patch, preset = 'ascent', className = '' }) {
         onPointerMove={onMove}
       >
         <span className="card__top">
-          <Icon emblem={patch.emblem} />
+          {theme === 'monitor' ? (
+            <span className="card__ch" aria-hidden="true">
+              {ch.code}
+            </span>
+          ) : (
+            <Icon emblem={patch.emblem} />
+          )}
           <span className="card__open" aria-hidden="true" />
         </span>
+        {theme !== 'glass' && <Trace kind={ch.trace} />}
         <span className="card__stat">{patch.stat}</span>
         <span className="card__name">{patch.name}</span>
         <span className="card__kicker">{patch.kicker}</span>
@@ -191,7 +240,8 @@ export function Patch({ patch, preset = 'ascent', className = '' }) {
         <m.div
           key={String(isOpen)}
           ref={panel}
-          className="sheet"
+          className={`sheet sheet--${theme}`}
+          style={tone}
           role="dialog"
           aria-modal="true"
           aria-labelledby={`h-${patch.id}`}
@@ -199,7 +249,7 @@ export function Patch({ patch, preset = 'ascent', className = '' }) {
           animate={{ x: 0, y: 0 }}
           transition={animate ? spring : { duration: 0 }}
         >
-          <PanelBody patch={patch} onClose={close} />
+          <PanelBody patch={patch} onClose={close} theme={theme} ch={ch} />
         </m.div>
       </div>
     </div>
@@ -214,12 +264,18 @@ function Icon({ emblem }) {
   )
 }
 
-function PanelBody({ patch, onClose }) {
+function PanelBody({ patch, onClose, theme, ch }) {
   return (
     <>
       <div className="sheet__bar">
         <span className="sheet__grip" aria-hidden="true" />
-        <Icon emblem={patch.emblem} />
+        {theme === 'monitor' ? (
+          <span className="card__ch sheet__ch" aria-hidden="true">
+            {ch.code}
+          </span>
+        ) : (
+          <Icon emblem={patch.emblem} />
+        )}
         <button type="button" className="sheet__close" onClick={onClose}>
           <span className="vh">Close</span>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -227,6 +283,7 @@ function PanelBody({ patch, onClose }) {
           </svg>
         </button>
       </div>
+      {theme !== 'glass' && <Trace kind={ch.trace} className="trace--big" />}
       <p className="sheet__stat">{patch.stat}</p>
       <h3 id={`h-${patch.id}`} className="sheet__title">
         {patch.name}

@@ -220,7 +220,8 @@ export function start(page) {
     })
   })
 
-  const tick = (now) => {
+  let failures = 0
+  const frame = (now) => {
     const target = story.T(window.scrollY)
     // window.__snapStory lets the screenshot scripts skip the easing
     shownT += (target - shownT) * (window.__snapStory ? 1 : 0.2)
@@ -239,6 +240,21 @@ export function start(page) {
     }
     document.documentElement.classList.toggle('past-hero', shownT > 0.06)
     if (field) field.progress = shownT / 6
+  }
+  // one bad frame never stops the loop; a world that keeps failing gives way to the still pages
+  const tick = (now) => {
+    try {
+      frame(now)
+      failures = 0
+    } catch (err) {
+      failures++
+      if (failures === 1) console.warn('frame failed', err)
+      if (failures > 30) {
+        document.documentElement.classList.remove('world-on')
+        document.documentElement.setAttribute('data-motion', 'still')
+        return
+      }
+    }
     raf = requestAnimationFrame(tick)
   }
   let raf = requestAnimationFrame(tick)

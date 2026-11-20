@@ -78,7 +78,7 @@ export function createBook(surface, { mode, src, pages }) {
       const step = (read[1] - read[0]) / (n + 0.5)
       const key = leaves
         .map((leaf, i) => {
-          const p = smooth((T - (read[0] + (i + 0.45) * step)) / (0.5 * step))
+          const p = smooth((T - (read[0] + (i + 0.6) * step)) / (0.45 * step))
           return p.toFixed(3)
         })
         .join(',')
