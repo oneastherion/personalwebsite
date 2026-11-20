@@ -20,7 +20,8 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x))
 
 function smoothScroll() {
-  const lenis = new Lenis({ duration: 1.1, anchors: true, syncTouch: false })
+  // wheel and trackpad glide; touch keeps the phone's own momentum scrolling
+  const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, anchors: true, syncTouch: false })
   lenis.on('scroll', ScrollTrigger.update)
   gsap.ticker.add((t) => lenis.raf(t * 1000))
   gsap.ticker.lagSmoothing(0)
@@ -60,12 +61,32 @@ function storyMap() {
   }
 }
 
+// the portal's outline (a screen, or the part of it not hidden behind the scholar's gown) in a surface's own
+// coordinates, as a CSS clip; it opens out to the whole surface as the camera passes through the glass
+function clipToPortal(f, sx, sy, k, last) {
+  const p = f.portal
+  const cam = f.camAd
+  const open = smooth((f.t - 0.7) / 0.25)
+  const local = (x, y) => {
+    const [X, Y] = apply(cam, x, y)
+    return [(X - sx) / k, (Y - sy) / k]
+  }
+  const w = parseFloat(last.w) || 0
+  const h = parseFloat((last.w || '').split('x')[1]) || 0
+  if (p.poly && open === 0) return 'polygon(' + p.poly.map(([x, y]) => local(x, y).map((v) => v.toFixed(1) + 'px').join(' ')).join(', ') + ')'
+  const [x0, y0] = local(p.box[0], p.box[1])
+  const [x1, y1] = local(p.box[0] + p.box[2], p.box[1] + p.box[3])
+  const e = 1 - open
+  return `inset(${(y0 * e).toFixed(1)}px ${((w - x1) * e).toFixed(1)}px ${((h - y1) * e).toFixed(1)}px ${(x0 * e).toFixed(1)}px)`
+}
+
 function surfaceRunner(world, data) {
   const list = data.surfaces
     .map((s) => ({ ...s, el: $(s.sel), last: {} }))
     .filter((s) => s.el)
   list.forEach((s) => {
     s.inner = s.el.querySelector('.surface__scroll') || s.el
+    s.flow = s.inner.querySelector(':scope > .surface__flow')
     s.el.classList.add('is-placed')
     if (s.book) {
       const sc = data.scenes[s.scene]
@@ -96,8 +117,13 @@ function surfaceRunner(world, data) {
   const read = (s, T) => {
     if (!s.read || !s.inner) return
     const p = clamp((T - s.read[0]) / (s.read[1] - s.read[0]), 0, 1)
-    const max = s.inner.scrollHeight - s.inner.clientHeight
-    s.inner.scrollTop = Math.round(p * max)
+    if (s.flow) {
+      const max = Math.max(0, s.inner.scrollHeight - s.inner.clientHeight)
+      set(s, 'y', Math.round(p * max * 2) / 2, (y) => (s.flow.style.transform = `translate3d(0, ${-y}px, 0)`))
+    } else {
+      const max = s.inner.scrollHeight - s.inner.clientHeight
+      s.inner.scrollTop = Math.round(p * max)
+    }
   }
   const window_ = (s, T) => (s.when ? smooth((T - s.when[0]) / 0.04) * smooth((s.when[1] - T) / 0.04) : 1)
 
@@ -132,13 +158,17 @@ function surfaceRunner(world, data) {
           alpha = smooth((f.t - 0.6) / 0.35)
         }
         const ref = world.shotCam(s.scene, s.kref)
-        if (cam) {
+        // screen to screen: the words boot up inside the monitor we are flying into, clipped to its glass
+        const booting = cam && f.b === s.scene && f.portal && f.portal.mode === 'glitch'
+        if (booting) alpha = smooth((f.t - 0.44) / 0.14) * window_(s, f.T)
+        else if (cam) {
           const k = cam.s / ref.s
           // in when the close-up arrives; out when the camera flies past it into a portal
           alpha *= smooth((k - 0.62) / 0.34) * (1 - smooth((k - 1.06) / 0.3)) * window_(s, f.T)
         }
         if (!cam || alpha < 0.002) {
           hide(s)
+          set(s, 'clip', '', (v) => (s.el.style.clipPath = v))
           continue
         }
         const r = sc.surfaces[s.rect]
@@ -147,7 +177,15 @@ function surfaceRunner(world, data) {
         size(s, r[2] * sc.w * ref.s, r[3] * sc.h * ref.s)
         const k = cam.s / ref.s
         const still = Math.abs(k - 1) < 0.003
-        const [sx, sy] = apply(cam, x, y)
+        let [sx, sy] = apply(cam, x, y)
+        let clip = ''
+        if (booting) {
+          // a few frames of jitter while the picture settles
+          const g = smooth((f.t - 0.4) / 0.08) * (1 - smooth((f.t - 0.56) / 0.08))
+          if (g > 0) sx += (Math.random() - 0.5) * 6 * g
+          clip = clipToPortal(f, sx, sy, k, s.last)
+        }
+        set(s, 'clip', clip, (v) => (s.el.style.clipPath = v))
         const tr = still ? `translate(${Math.round(sx)}px, ${Math.round(sy)}px)` : `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) scale(${k.toFixed(4)})`
         set(s, 't', tr, (v) => (s.el.style.transform = v))
         show(s, alpha)
@@ -161,8 +199,10 @@ function surfaceRunner(world, data) {
 export function start(page) {
   const lenis = smoothScroll()
   progressLine()
+  // phones spend their GPU on the scenes; the particle field runs on larger screens only
   const pcanvas = $('.particles')
-  const field = pcanvas ? startParticles(pcanvas) : null
+  const small = window.matchMedia('(max-width: 899px)').matches
+  const field = pcanvas && !(small && page !== 'astherion') ? startParticles(pcanvas) : null
 
   if (page === 'astherion') {
     if (field) field.progress = 0.75
@@ -206,10 +246,11 @@ export function start(page) {
     s.el.addEventListener('focusin', (e) => {
       if (document.documentElement.classList.contains('panel-open')) return
       const inner = s.inner
+      inner.scrollTop = 0
       let T
       if (s.read) {
-        const max = Math.max(1, inner.scrollHeight - inner.clientHeight)
-        const top = e.target.getBoundingClientRect().top - inner.getBoundingClientRect().top + inner.scrollTop
+        const max = Math.max(1, (s.flow ? s.flow.offsetHeight : inner.scrollHeight) - inner.clientHeight)
+        const top = s.flow ? e.target.getBoundingClientRect().top - s.flow.getBoundingClientRect().top : e.target.getBoundingClientRect().top - inner.getBoundingClientRect().top + inner.scrollTop
         T = s.read[0] + clamp((top - inner.clientHeight * 0.3) / max, 0, 1) * (s.read[1] - s.read[0])
       } else {
         const keys = data.timeline.filter((k) => k[1] === s.scene && k[2] !== 'wide')
@@ -221,10 +262,14 @@ export function start(page) {
   })
 
   let failures = 0
+  let lastTick = 0
   const frame = (now) => {
     const target = story.T(window.scrollY)
-    // window.__snapStory lets the screenshot scripts skip the easing
-    shownT += (target - shownT) * (window.__snapStory ? 1 : 0.2)
+    // the camera follows the scroll with a short, frame-rate independent glide
+    // (window.__snapStory lets the screenshot scripts skip it)
+    const dt = Math.min(64, lastTick ? now - lastTick : 16)
+    lastTick = now
+    shownT += (target - shownT) * (window.__snapStory ? 1 : 1 - Math.exp(-dt / 85))
     if (Math.abs(target - shownT) < 1e-4) shownT = target
     const f = world.frameAt(shownT)
     world.draw(f, now)

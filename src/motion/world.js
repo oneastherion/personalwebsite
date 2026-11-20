@@ -12,8 +12,9 @@ export const inverse = (a) => sim(1 / a.s, -a.tx / a.s, -a.ty / a.s)
 export const apply = (m, x, y) => [m.s * x + m.tx, m.s * y + m.ty]
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x))
-const MODES = { veil: 0, enhance: 1, glare: 2, light: 3, display: 4 }
-const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
+const MODES = { veil: 0, enhance: 1, glare: 2, light: 3, display: 4, swap: 5, glitch: 6 }
+// a gentle sine in-out: moves start and settle softly without the long dead ends of a cubic
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * x))
 
 // Z^t for a similarity Z: an exponential zoom about Z's fixed point (or a straight pan when Z has no zoom)
 function expo(Z, t) {
@@ -129,12 +130,26 @@ export function createWorld(canvas, data, { name } = {}) {
 
   // ---------------------------------------------------------------- viewport and cameras
   const V = { W: 1, H: 1, dpr: 1, top: 0, phone: false }
+  // phones start at 2x and step down to 1.5x if frames keep running long, so scrolling stays fluid
+  let dprCap = 2
+  let slow = 0
+  let lastNow = 0
+  const pace = (now) => {
+    const dt = lastNow ? now - lastNow : 16
+    lastNow = now
+    if (dt > 26 && dt < 200) slow++
+    else if (slow > 0) slow -= 0.25
+    if (slow > 40 && dprCap > 1.5) {
+      dprCap = 1.5
+      slow = 0
+    }
+  }
   const size = () => {
     const r = canvas.getBoundingClientRect()
     V.W = r.width
     V.H = r.height
     V.phone = V.W < 900
-    V.dpr = Math.min(window.devicePixelRatio || 1, V.phone ? 2 : 1.5)
+    V.dpr = Math.min(window.devicePixelRatio || 1, V.phone ? dprCap : 1.5)
     V.top = V.phone ? 60 : 70
     const w = Math.round(V.W * V.dpr)
     const h = Math.round(V.H * V.dpr)
@@ -170,7 +185,8 @@ export function createWorld(canvas, data, { name } = {}) {
     if (shotCache.has(key)) return shotCache.get(key)
     let c
     if (scenes[id].intro) c = sim(1, 0, 0)
-    else if (shot === 'wide') c = cover(id)
+    // 'cover' frames like 'wide' but holds still (no breathing), for reading
+    else if (shot === 'wide' || shot === 'cover') c = cover(id)
     else c = fit(id, scenes[id].shots[shot])
     shotCache.set(key, c)
     return c
@@ -189,9 +205,20 @@ export function createWorld(canvas, data, { name } = {}) {
       return { ...p, c: [p.c[0] * sc.w, p.c[1] * sc.h], rpx: r, band: r * 0.25, box: [p.c[0] * sc.w - r, p.c[1] * sc.h - r, 2 * r, 2 * r] }
     }
     const box = px(from, p.rect)
-    return { ...p, box, rpx: (p.radius || 0) * sc.w, band: Math.min(box[2], box[3]) * 0.12 }
+    // a screen partly hidden behind something in front of it is a polygon: only its visible part opens
+    const poly = p.poly ? p.poly.map(([x, y]) => [x * sc.w, y * sc.h]) : null
+    return { ...p, box, poly, rpx: (p.radius || 0) * sc.w, band: Math.min(box[2], box[3]) * 0.12 }
   }
   const portalMap = (from, to, portal, Cn) => {
+    if (portal.alignRect) {
+      // screen to screen: the next scene's own screen covers this one exactly
+      const b = scenes[to]
+      const [lx, ly, lw, lh] = portal.box
+      const r = portal.alignRect
+      const [rx, ry, rw, rh] = [r[0] * b.w, r[1] * b.h, r[2] * b.w, r[3] * b.h]
+      const k = Math.max(lw / rw, lh / rh)
+      return sim(k, lx + lw / 2 - k * (rx + rw / 2), ly + lh / 2 - k * (ry + rh / 2))
+    }
     if (portal.align) {
       // the next scene's anchor circle lands exactly on this scene's circle
       const a = scenes[from]
@@ -319,6 +346,7 @@ export function createWorld(canvas, data, { name } = {}) {
 
   const draw = (f, now) => {
     if (lost) return
+    pace(now)
     retain(f.a)
     size()
     gl.viewport(0, 0, canvas.width, canvas.height)
@@ -376,7 +404,7 @@ export function createWorld(canvas, data, { name } = {}) {
       gl.uniform1i(U.uMode, MODES[p.mode] || 0)
       gl.uniform1f(U.uBand, Math.max(4, (p.band || 0) * camA.s))
       gl.uniform3fv(U.uRim, p.rim || [1, 0.9, 0.7])
-      if (p.shape === 'counter') {
+      if (p.poly) {
         const pts = p.poly.map(([x, y]) => apply(camA, x, y))
         const cx = pts.reduce((s, q) => s + q[0], 0) / pts.length
         const cy = pts.reduce((s, q) => s + q[1], 0) / pts.length

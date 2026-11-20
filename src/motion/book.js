@@ -1,4 +1,4 @@
-// The scholar's book. On the flat close-up of the open book, the Arsenal is set as pages that turn as you
+// The scholar's book. On the flat close-up of the open book, The Codex is set as pages that turn as you
 // scroll. The words stay in the page HTML once: the groups are moved from the plain list into the pages.
 // Each leaf is a sheet with two faces, printed on the same paper as the photograph (a crop of the close-up),
 // so a sheet lifting off the page looks like the page itself turning.

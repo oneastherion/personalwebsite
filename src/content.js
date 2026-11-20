@@ -24,7 +24,7 @@ export const hero = {
 
 export const chapters = [
   { id: 'chronicle', env: 'forge', label: 'The Chronicle', altitude: '0 m', alt: 0 },
-  { id: 'arsenal', env: 'dawn', label: 'The Arsenal', altitude: '3,000 m', alt: 3000 },
+  { id: 'arsenal', env: 'dawn', label: 'The Codex', altitude: '3,000 m', alt: 3000 },
   { id: 'campaigns', env: 'atmosphere', label: 'The Campaigns', altitude: '12,000 m', alt: 12000 },
   { id: 'astherion', env: 'orbit', label: 'Astherion', altitude: '408 km', alt: 408000 },
   { id: 'frontier', env: 'deep', label: 'The Next Frontier', altitude: '384,000 km', alt: 384000000 },
@@ -32,7 +32,7 @@ export const chapters = [
 
 export const sections = {
   chronicle: { title: 'The Chronicle' },
-  arsenal: { title: 'The Arsenal', sub: 'Tools, languages and domains, forged through years of applied work.' },
+  arsenal: { title: 'The Codex', sub: 'Tools, languages and domains, forged through years of applied work.' },
   campaigns: { title: 'The Campaigns', sub: 'Work and projects. Open a patch for the facts.' },
   astherion: { title: 'Astherion' },
   frontier: { title: 'The Next Frontier' },
@@ -93,7 +93,7 @@ export const hall = {
   ],
 }
 
-// The Arsenal: the book of tools. Each group is a heading and a list.
+// The Codex: the book of tools. Each group is a heading and a list.
 export const arsenal = {
   groups: [
     { group: 'Languages and computation', items: ['MATLAB (advanced)', 'Python', 'C/C++', 'SQL', 'R', 'JavaScript and TypeScript', 'React and React Native'] },

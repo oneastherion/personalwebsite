@@ -7,6 +7,8 @@
 //   3 light    the camera flies through the sun: it passes the screen, everything goes to light, the next
 //              scene emerges out of it
 //   4 display  a screen in the scene powers on with the next scene, then the camera goes through it
+//   5 swap     a straight crossfade, used where both shots show the same thing (blank page into blank page)
+//   6 glitch   a monitor breaks up into bands and noise and comes back as the next scene's own monitor
 // Every scene also gets its ambient life here: flickering lights, rippling cloth, drifting mist, twinkling
 // stars and a slow swirl. The last scene can open a black hole (uVoid) that grows to frame the final words.
 
@@ -53,7 +55,7 @@ uniform float uRadius;
 uniform vec2 uPoly[8];
 uniform int uPolyN;
 uniform float uT;
-uniform int uMode;           // 0 veil, 1 enhance, 2 glare, 3 light, 4 display
+uniform int uMode;           // 0 veil, 1 enhance, 2 glare, 3 light, 4 display, 5 swap, 6 glitch
 uniform float uBand;         // width of the misted edge, css px
 uniform vec3 uRim;
 
@@ -249,6 +251,42 @@ void main() {
     vec3 warm = vec3(1.0, 0.9, 0.7);
     vec3 lightCol = warm * (inSun * smoothstep(0.15, 0.5, t) * 0.9 + glow * 0.55 + flash * 1.15) * (1.0 - u * 0.85);
     outColor = vec4(sceneAt(p) * u + lightCol, u);
+    return;
+  }
+
+  if (uMode == 5) {
+    float a = smoothstep(0.03, 0.3, t);
+    outColor = vec4(sceneAt(p) * a, a);
+    return;
+  }
+
+  if (uMode == 6) {
+    // glitch: the monitor tears into bands, each band either the old picture or the new one, shifted and split
+    // into colour channels; the bands settle on the new picture, then the camera goes through it
+    float inside = max(1.0 - smoothstep(-0.8, 0.8, d), take);
+    float g = smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.42, 0.62, t));
+    float frameN = floor(uTime * 16.0);
+    float bandH = mix(2.0, 14.0, hash(vec2(frameN, 3.7))) * (1.0 + 0.04 * R);
+    float row = floor(p.y / bandH);
+    float rnd = hash(vec2(row, frameN));
+    float on = smoothstep(0.06, 0.5, t);
+    float show = max(step(rnd, on), smoothstep(0.48, 0.6, t));
+    float shift = (hash(vec2(row * 1.7, frameN + 5.0)) - 0.5) * (6.0 + R * 0.35) * g * step(0.55, hash(vec2(row, frameN + 9.0)));
+    vec3 col;
+    if (g > 0.01) {
+      float split = (1.5 + R * 0.04) * g;
+      col = vec3(sceneAt(p + vec2(shift + split, 0.0)).r, sceneAt(p + vec2(shift, 0.0)).g, sceneAt(p + vec2(shift - split, 0.0)).b);
+    } else {
+      col = sceneAt(p);
+    }
+    float noise = hash(floor(p / 2.0) + frameN);
+    col += (noise - 0.5) * 0.35 * g;
+    float roll = fract(uTime * 0.7);
+    col += vec3(0.5, 0.75, 1.0) * 0.18 * g * exp(-abs(fract(p.y / max(R * 2.0, 1.0)) - roll) * 30.0);
+    // where a band still shows the old picture, it flickers with colour noise instead of being clean
+    vec3 tear = vec3(0.35, 0.8, 1.0) * step(0.86, noise) * 0.6 + vec3(1.0, 0.3, 0.6) * step(0.93, hash(vec2(row, frameN + 2.0))) * 0.25;
+    float a = inside * show;
+    outColor = vec4(col * a + tear * inside * (1.0 - show) * g, a);
     return;
   }
 

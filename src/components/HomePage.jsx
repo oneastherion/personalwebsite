@@ -145,25 +145,27 @@ export default function HomePage() {
               <SceneStill id="chronicle" />
               <div className="copy surface surface--scroll">
                 <div className="surface__scroll">
-                  <p className="chapter__index mono" aria-hidden="true">
-                    01 / 05
-                  </p>
-                  <h2 id="chronicle-h" className="chapter__title">
-                    {sections.chronicle.title}
-                  </h2>
-                  <div className="story">
-                    {hall.story.map((p) => (
-                      <p key={p}>{p}</p>
-                    ))}
+                  <div className="surface__flow">
+                    <p className="chapter__index mono" aria-hidden="true">
+                      01 / 05
+                    </p>
+                    <h2 id="chronicle-h" className="chapter__title">
+                      {sections.chronicle.title}
+                    </h2>
+                    <div className="story">
+                      {hall.story.map((p) => (
+                        <p key={p}>{p}</p>
+                      ))}
+                    </div>
+                    <div className="record">
+                      {hall.entries.map((e) => (
+                        <HallEntry key={e.org} e={e} />
+                      ))}
+                    </div>
+                    <p className="surface__end" aria-hidden="true">
+                      ❦
+                    </p>
                   </div>
-                  <div className="record">
-                    {hall.entries.map((e) => (
-                      <HallEntry key={e.org} e={e} />
-                    ))}
-                  </div>
-                  <p className="surface__end" aria-hidden="true">
-                    ❦
-                  </p>
                 </div>
               </div>
             </section>
@@ -207,48 +209,70 @@ export default function HomePage() {
               <SceneStill id="campaigns" />
               <div className="copy copy--wide surface surface--screen">
                 <div className="surface__scroll">
-                  <p className="chapter__index mono" aria-hidden="true">
-                    03 / 05
-                  </p>
-                  <h2 id="campaigns-h" className="chapter__title">
-                    {sections.campaigns.title}
-                  </h2>
-                  <p className="chapter__sub">{sections.campaigns.sub}</p>
-                  <div className="campaign">
-                    <h3 className="entry__org">{firstLight.org}</h3>
-                    <p className="mono campaign__role">
-                      {firstLight.role}, {firstLight.dates}
+                  <div className="surface__flow">
+                    <p className="chapter__index mono" aria-hidden="true">
+                      03 / 05
                     </p>
-                    <div className="prose">
-                      {firstLight.paragraphs.map((p) => (
-                        <p key={p}>{p}</p>
-                      ))}
-                      <p className="tools">{firstLight.tools}</p>
+                    <h2 id="campaigns-h" className="chapter__title">
+                      {sections.campaigns.title}
+                    </h2>
+                    <p className="chapter__sub">{sections.campaigns.sub}</p>
+                    <div className="campaign">
+                      <h3 className="entry__org">{firstLight.org}</h3>
+                      <p className="mono campaign__role">
+                        {firstLight.role}, {firstLight.dates}
+                      </p>
+                      <div className="prose">
+                        {firstLight.paragraphs.map((p) => (
+                          <p key={p}>{p}</p>
+                        ))}
+                        <p className="tools">{firstLight.tools}</p>
+                      </div>
+                      <div className="patches patches--role">
+                        <Patch
+                          patch={patches.utsw}
+                          preset="ascent"
+                          theme="monitor"
+                        />
+                      </div>
                     </div>
-                    <div className="patches patches--role">
-                      <Patch patch={patches.utsw} preset="ascent" theme="monitor" />
+                    <div className="campaign">
+                      <h3 className="entry__org">{thinAir.org}</h3>
+                      <p className="mono campaign__role">
+                        {thinAir.role}. {thinAir.contract}. {thinAir.dates}
+                      </p>
+                      <div className="prose">
+                        {thinAir.paragraphs.map((p) => (
+                          <p key={p}>{p}</p>
+                        ))}
+                        <p className="tools">{thinAir.tools}</p>
+                      </div>
+                      <div className="patches patches--role">
+                        <Patch
+                          patch={patches.abbott}
+                          preset="ascent"
+                          theme="monitor"
+                        />
+                      </div>
                     </div>
-                  </div>
-                  <div className="campaign">
-                    <h3 className="entry__org">{thinAir.org}</h3>
-                    <p className="mono campaign__role">
-                      {thinAir.role}. {thinAir.contract}. {thinAir.dates}
-                    </p>
-                    <div className="prose">
-                      {thinAir.paragraphs.map((p) => (
-                        <p key={p}>{p}</p>
-                      ))}
-                      <p className="tools">{thinAir.tools}</p>
+                    <h3 className="projects__h">Projects</h3>
+                    <div className="patches patches--projects">
+                      <Patch
+                        patch={patches.thermal}
+                        preset="ascent"
+                        theme="monitor"
+                      />
+                      <Patch
+                        patch={patches.cnn}
+                        preset="ascent"
+                        theme="monitor"
+                      />
+                      <Patch
+                        patch={patches.wavy}
+                        preset="ascent"
+                        theme="monitor"
+                      />
                     </div>
-                    <div className="patches patches--role">
-                      <Patch patch={patches.abbott} preset="ascent" theme="monitor" />
-                    </div>
-                  </div>
-                  <h3 className="projects__h">Projects</h3>
-                  <div className="patches patches--projects">
-                    <Patch patch={patches.thermal} preset="ascent" theme="monitor" />
-                    <Patch patch={patches.cnn} preset="ascent" theme="monitor" />
-                    <Patch patch={patches.wavy} preset="ascent" theme="monitor" />
                   </div>
                 </div>
               </div>
@@ -262,32 +286,38 @@ export default function HomePage() {
               <SceneStill id="astherion" />
               <div className="copy copy--wide surface surface--hud">
                 <div className="surface__scroll">
-                  <p className="chapter__index mono" aria-hidden="true">
-                    04 / 05
-                  </p>
-                  <h2 id="astherion-h" className="chapter__title">
-                    {sections.astherion.title}
-                  </h2>
-                  <Role
-                    org={orbit.org}
-                    role={orbit.role}
-                    dates={`${orbit.dates}. ${orbit.note}`}
-                  />
-                  <div className="prose">
-                    <p>{orbit.lead}</p>
-                    <ul className="outcomes">
-                      {orbit.outcomes.map((o) => (
-                        <li key={o}>{o}</li>
-                      ))}
-                    </ul>
-                    <p>
-                      <a className="btn" href={orbit.buildLog.href}>
-                        {orbit.buildLog.label}
-                      </a>
+                  <div className="surface__flow">
+                    <p className="chapter__index mono" aria-hidden="true">
+                      04 / 05
                     </p>
-                  </div>
-                  <div className="patches">
-                    <Patch patch={patches.astherion} preset="orbit" theme="hud" />
+                    <h2 id="astherion-h" className="chapter__title">
+                      {sections.astherion.title}
+                    </h2>
+                    <Role
+                      org={orbit.org}
+                      role={orbit.role}
+                      dates={`${orbit.dates}. ${orbit.note}`}
+                    />
+                    <div className="prose">
+                      <p>{orbit.lead}</p>
+                      <ul className="outcomes">
+                        {orbit.outcomes.map((o) => (
+                          <li key={o}>{o}</li>
+                        ))}
+                      </ul>
+                      <p>
+                        <a className="btn" href={orbit.buildLog.href}>
+                          {orbit.buildLog.label}
+                        </a>
+                      </p>
+                    </div>
+                    <div className="patches">
+                      <Patch
+                        patch={patches.astherion}
+                        preset="orbit"
+                        theme="hud"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -300,25 +330,27 @@ export default function HomePage() {
             >
               <div className="copy copy--wide surface surface--void">
                 <div className="surface__scroll">
-                  <p className="chapter__index mono" aria-hidden="true">
-                    05 / 05
-                  </p>
-                  <h2 id="frontier-h" className="chapter__title">
-                    {sections.frontier.title}
-                  </h2>
-                  <p className="lead lead--big">{deepSpace.line}</p>
-                  <div id="contact" className="contact">
-                    <p>
-                      <a className="mail" href={`mailto:${site.email}`}>
-                        {site.email}
-                      </a>
+                  <div className="surface__flow">
+                    <p className="chapter__index mono" aria-hidden="true">
+                      05 / 05
                     </p>
-                    <Ctas />
-                    <p className="loc">{site.location}</p>
+                    <h2 id="frontier-h" className="chapter__title">
+                      {sections.frontier.title}
+                    </h2>
+                    <p className="lead lead--big">{deepSpace.line}</p>
+                    <div id="contact" className="contact">
+                      <p>
+                        <a className="mail" href={`mailto:${site.email}`}>
+                          {site.email}
+                        </a>
+                      </p>
+                      <Ctas />
+                      <p className="loc">{site.location}</p>
+                    </div>
+                    <footer className="foot">
+                      <p>{deepSpace.footer}</p>
+                    </footer>
                   </div>
-                  <footer className="foot">
-                    <p>{deepSpace.footer}</p>
-                  </footer>
                 </div>
               </div>
             </section>

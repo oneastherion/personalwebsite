@@ -702,3 +702,12 @@ html:not([data-motion='on']) .trace__run { animation: none; }
 @media (max-width: 899px) {
   .sheet--monitor { box-shadow: inset 0 3px 0 var(--ch), 0 -30px 60px -20px rgba(0, 0, 0, 0.7); }
 }
+
+/* ==================================================================
+   Smooth scrolling: nothing heavy is recomposited on every frame while the world runs
+   ================================================================== */
+html.world-on .cluster { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(8, 10, 14, 0.86); }
+@media (max-width: 899px) {
+  html.world-on .stage .particles { display: none; }
+  html.world-on body::after { display: none; }
+}
