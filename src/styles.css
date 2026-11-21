@@ -474,7 +474,6 @@ html.world-on .surface {
 }
 html.world-on .surface__scroll { position: absolute; inset: 0; overflow: hidden; }
 html.world-on .surface .chapter__index { display: none; }
-html.panel-open .surface { transform: none !important; }
 
 /* ---- the knight's scroll: ink on parchment, an antique face */
 html.world-on .surface--scroll { --ink-c: #34200f; color: var(--ink-c); font-family: var(--f-fell); font-size: max(14px, calc(var(--u) * 5.1)); line-height: 1.42; }
@@ -507,6 +506,7 @@ html.world-on .book__source.is-bound { display: none; }
 .book--spread .book__base--r, .book--spread .leaf { left: 50%; width: 50%; }
 .book--single .book__base--r, .book--single .leaf { left: 0; width: 100%; }
 .leaf { transform-origin: 0 50%; transform-style: preserve-3d; }
+.book__hands { position: absolute; inset: 0; z-index: 200; pointer-events: none; background-size: 100% 100%; background-repeat: no-repeat; }
 .leaf__face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; background-repeat: no-repeat; }
 .leaf__face--back { transform: rotateY(180deg); }
 .leaf__face--front::after, .leaf__face--back::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
@@ -710,4 +710,14 @@ html.world-on .cluster { -webkit-backdrop-filter: none; backdrop-filter: none; b
 @media (max-width: 899px) {
   html.world-on .stage .particles { display: none; }
   html.world-on body::after { display: none; }
+}
+
+/* the case log boots on the lab monitor as the camera pulls back from its glass */
+html.world-on .surface--screen.is-booting .surface__scroll { animation: boot 0.42s steps(5) infinite; }
+@keyframes boot {
+  0% { opacity: 0.35; transform: translateX(-2px); }
+  25% { opacity: 1; transform: none; }
+  45% { opacity: 0.6; transform: translateX(1px); }
+  70% { opacity: 1; transform: none; }
+  100% { opacity: 0.85; transform: none; }
 }

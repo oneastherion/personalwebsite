@@ -31,6 +31,7 @@ uniform int uIntro;
 uniform sampler2D uTex;
 uniform vec2 uSize;      // image px
 uniform vec3 uCam;       // image px -> css px: s, tx, ty
+uniform float uCamSY;    // vertical scale (equal to s except while one screen is stretched onto another)
 uniform vec3 uGlow;      // intro: glow centre and radius in css px
 uniform float uGlowA;    // intro: glow strength
 
@@ -86,7 +87,7 @@ vec3 introAt(vec2 p) {
 
 // image px of this pass's scene at css px p, with cloth ripple and swirl applied
 vec2 sceneUv(vec2 p) {
-  vec2 q = (p - uCam.yz) / uCam.x;
+  vec2 q = (p - uCam.yz) / vec2(uCam.x, uCamSY);
   vec2 uv = q / uSize;
   for (int i = 0; i < 4; i++) {
     if (i >= uWaves) break;
@@ -218,7 +219,10 @@ void main() {
 
   if (uMode == 1) {
     // enhance: the close-up resolves out of the wide shot through a soft iris
-    float mask = 1.0 - smoothstep(-R * 0.15, R * 1.6, d);
+    // the close-up is a square: its edges feather out so the square itself never shows
+    vec2 eu = sceneUv(p);
+    float edgeIn = smoothstep(0.0, 0.14, min(min(eu.x, 1.0 - eu.x), min(eu.y, 1.0 - eu.y)));
+    float mask = (1.0 - smoothstep(-R * 0.15, R * 1.6, d)) * edgeIn;
     float a = max(mask * smoothstep(0.0, 0.45, t), take);
     outColor = vec4(sceneAt(p) * a, a);
     return;

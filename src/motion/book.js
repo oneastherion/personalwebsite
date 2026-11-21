@@ -15,14 +15,13 @@ const el = (cls, children = []) => {
   return d
 }
 
-// a page region of the photograph as a background for an element covering exactly that region
-const paper = (node, src, r) => {
+// a page's own paper (cut from the photograph, with the holding gloves cleaned out of it) on a leaf face
+const paper = (node, src) => {
   node.style.backgroundImage = `url(${src})`
-  node.style.backgroundSize = `${100 / r[2]}% ${100 / r[3]}%`
-  node.style.backgroundPosition = `${(100 * r[0]) / (1 - r[2])}% ${(100 * r[1]) / (1 - r[3])}%`
+  node.style.backgroundSize = '100% 100%'
 }
 
-export function createBook(surface, { mode, src, pages }) {
+export function createBook(surface, { mode, pages }) {
   const source = surface.querySelector('.book__source')
   if (!source) return null
   const title = source.querySelector('.book__title')
@@ -52,8 +51,8 @@ export function createBook(surface, { mode, src, pages }) {
     for (let i = 0; i < n; i++) {
       const front = el('leaf__face leaf__face--front', [page(2 * i + 1, 'r')])
       const back = el('leaf__face leaf__face--back', [page(2 * i + 2, 'l')])
-      paper(front, src, pages.right)
-      paper(back, src, pages.left)
+      paper(front, pages.rightSrc)
+      paper(back, pages.leftSrc)
       leaves.push(el('leaf', [front, back]))
     }
   } else {
@@ -61,12 +60,16 @@ export function createBook(surface, { mode, src, pages }) {
     for (let i = 0; i < content.length - 1; i++) {
       const front = el('leaf__face leaf__face--front', [page(i, 'r')])
       const back = el('leaf__face leaf__face--back')
-      paper(front, src, pages.right)
-      paper(back, src, pages.left)
+      paper(front, pages.rightSrc)
+      paper(back, pages.leftSrc)
       leaves.push(el('leaf', [front, back]))
     }
   }
   leaves.forEach((l) => book.appendChild(l))
+  // the scholar's gloves stay on top, holding the book while the pages turn underneath
+  const hands = el('book__hands')
+  hands.style.backgroundImage = `url(${pages.hands})`
+  book.appendChild(hands)
   source.classList.add('is-bound')
   surface.appendChild(book)
 

@@ -6,10 +6,22 @@
 // which reads as one continuous dolly.
 import { VERT, FRAG } from './shaders.js'
 
+// Cameras are similarities x' = s * x + t. One move (screen into screen) briefly needs a different vertical
+// scale, carried as an optional `sy`; everything else is uniform.
 export const sim = (s, tx, ty) => ({ s, tx, ty })
-export const compose = (a, b) => sim(a.s * b.s, a.s * b.tx + a.tx, a.s * b.ty + a.ty) // a(b(x))
-export const inverse = (a) => sim(1 / a.s, -a.tx / a.s, -a.ty / a.s)
-export const apply = (m, x, y) => [m.s * x + m.tx, m.s * y + m.ty]
+const sY = (m) => (m.sy === undefined ? m.s : m.sy)
+export const compose = (a, b) => {
+  // a(b(x))
+  const r = sim(a.s * b.s, a.s * b.tx + a.tx, sY(a) * b.ty + a.ty)
+  if (a.sy !== undefined || b.sy !== undefined) r.sy = sY(a) * sY(b)
+  return r
+}
+export const inverse = (a) => {
+  const r = sim(1 / a.s, -a.tx / a.s, -a.ty / sY(a))
+  if (a.sy !== undefined) r.sy = 1 / a.sy
+  return r
+}
+export const apply = (m, x, y) => [m.s * x + m.tx, sY(m) * y + m.ty]
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x))
 const MODES = { veil: 0, enhance: 1, glare: 2, light: 3, display: 4, swap: 5, glitch: 6 }
@@ -169,6 +181,12 @@ export function createWorld(canvas, data, { name } = {}) {
     const s = Math.max(V.W / sc.w, V.H / sc.h)
     return sim(s, clamp(V.W / 2 - s * sc.focus[0] * sc.w, V.W - s * sc.w, 0), clamp(V.H / 2 - s * sc.focus[1] * sc.h, V.H - s * sc.h, 0))
   }
+  // a rect filling the whole screen (cropping its longer side)
+  const coverRect = (id, r) => {
+    const [x, y, w, h] = px(id, r)
+    const s = Math.max(V.W / w, V.H / h)
+    return sim(s, V.W / 2 - s * (x + w / 2), V.H / 2 - s * (y + h / 2))
+  }
   // a close-up fits a rect into the screen below the header
   const fit = (id, r) => {
     const [x, y, w, h] = px(id, r)
@@ -187,6 +205,7 @@ export function createWorld(canvas, data, { name } = {}) {
     if (scenes[id].intro) c = sim(1, 0, 0)
     // 'cover' frames like 'wide' but holds still (no breathing), for reading
     else if (shot === 'wide' || shot === 'cover') c = cover(id)
+    else if (scenes[id].shots[shot].cover) c = coverRect(id, scenes[id].shots[shot].cover)
     else c = fit(id, scenes[id].shots[shot])
     shotCache.set(key, c)
     return c
@@ -275,6 +294,26 @@ export function createWorld(canvas, data, { name } = {}) {
       const camB = compose(sim(k, cx * (1 - k), cy * (1 - k)), Cn)
       return { camA, camB, portal }
     }
+    if (portal.mode === 'glitch') {
+      // screen into screen. The next scene's screen is stretched to fit this screen exactly, edge to edge (its
+      // glass is a plain dark blue, so the stretch never shows), while the camera dives into this screen until
+      // its glass covers the whole view. Then, with nothing but glass on screen, the next scene settles to its
+      // own proportions and its own shot of the same glass, ready to pull back into the room.
+      const b = scenes[child]
+      const [lx, ly, lw, lh] = portal.box
+      const r = portal.alignRect
+      const [sx, sy, sw, sh] = [r[0] * b.w, r[1] * b.h, r[2] * b.w, r[3] * b.h]
+      const kx = lw / sw
+      const ky = lh / sh
+      const Pa = { s: kx, sy: ky, tx: lx - kx * sx, ty: ly - ky * sy }
+      const Cend = coverRect(parent, portal.dive || [lx / scenes[parent].w, ly / scenes[parent].h, lw / scenes[parent].w, lh / scenes[parent].h])
+      const camA = compose(expo(compose(Cend, inverse(C0)), t), C0)
+      const Ba = compose(camA, Pa)
+      const w = smooth((t - 0.84) / 0.16)
+      const lerp = (a, c) => a + (c - a) * w
+      const camB = { s: Math.exp(lerp(Math.log(Ba.s), Math.log(Cn.s))), sy: Math.exp(lerp(Math.log(Ba.sy), Math.log(Cn.s))), tx: lerp(Ba.tx, Cn.tx), ty: lerp(Ba.ty, Cn.ty) }
+      return { camA, camB, portal }
+    }
     const P = portalMap(parent, child, portal, Cn)
     const camA = compose(expo(compose(Cn, compose(inverse(P), inverse(C0))), t), C0)
     let camB = compose(camA, P)
@@ -336,6 +375,7 @@ export function createWorld(canvas, data, { name } = {}) {
     gl.uniform1i(U.uIntro, sc.intro ? 1 : 0)
     gl.uniform2f(U.uSize, sc.w || 1, sc.h || 1)
     gl.uniform3f(U.uCam, cam.s, cam.tx, cam.ty)
+    gl.uniform1f(U.uCamSY, cam.sy === undefined ? cam.s : cam.sy)
     bind(0, id)
     setFx(sc.fx)
   }

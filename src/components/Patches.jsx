@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { LazyMotion } from 'motion/react'
 import * as m from 'motion/react-m'
 import { presets } from '../motion/presets.js'
@@ -206,6 +207,28 @@ export function Patch({ patch, preset = 'ascent', className = '', theme = 'glass
   const from = phone ? { y: '100%' } : { x: '100%' }
   const ch = CHANNELS[patch.id] || CHANNELS.astherion
   const tone = theme === 'glass' ? undefined : { '--ch': ch.color }
+  // Closed, the sheet sits in the page right after its card (and shows inline without JavaScript). Open, it is
+  // moved to the end of <body>, outside the scene's moving, clipped surfaces, so it always covers the screen
+  // and its close button and scrim always receive taps.
+  const sheet = (
+    <div className="panel-wrap" id={`panel-${patch.id}`} hidden={!isOpen} data-open={isOpen}>
+      <div className="panel-scrim" onClick={close} aria-hidden="true" />
+      <m.div
+        key={String(isOpen)}
+        ref={panel}
+        className={`sheet sheet--${theme}`}
+        style={tone}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`h-${patch.id}`}
+        initial={isOpen && animate ? from : false}
+        animate={{ x: 0, y: 0 }}
+        transition={animate ? spring : { duration: 0 }}
+      >
+        <PanelBody patch={patch} onClose={close} theme={theme} ch={ch} />
+      </m.div>
+    </div>
+  )
   return (
     <div className={`patch-slot ${className}`} data-patch={patch.id}>
       <button
@@ -235,23 +258,7 @@ export function Patch({ patch, preset = 'ascent', className = '', theme = 'glass
         <span className="card__kicker">{patch.kicker}</span>
       </button>
 
-      <div className="panel-wrap" id={`panel-${patch.id}`} hidden={!isOpen} data-open={isOpen}>
-        <div className="panel-scrim" onClick={close} aria-hidden="true" />
-        <m.div
-          key={String(isOpen)}
-          ref={panel}
-          className={`sheet sheet--${theme}`}
-          style={tone}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={`h-${patch.id}`}
-          initial={isOpen && animate ? from : false}
-          animate={{ x: 0, y: 0 }}
-          transition={animate ? spring : { duration: 0 }}
-        >
-          <PanelBody patch={patch} onClose={close} theme={theme} ch={ch} />
-        </m.div>
-      </div>
+      {isOpen ? createPortal(sheet, document.body) : sheet}
     </div>
   )
 }

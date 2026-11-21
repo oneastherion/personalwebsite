@@ -26,19 +26,23 @@ const intro = {
   portals: { chronicle: { shape: 'counter', mode: 'veil', rim: [1, 0.92, 0.76] } },
 }
 
-const eye = {
-  src: 'scenes/eye.webp',
+// The scientist's eye, close up. Each is a sharp re-creation of the exact square around the eye in its own
+// still (desktop and phone faces differ), so zooming in lands on the same eye; a galaxy fills the pupil.
+const eyeScene = (src, pupil, glint) => ({
+  src,
   w: 2048,
   h: 2048,
   focus: [0.5, 0.5],
-  portals: { astherion: { shape: 'circle', c: [0.5, 0.495], r: 0.068, mode: 'glare' } },
+  portals: { astherion: { shape: 'circle', c: pupil.c, r: pupil.r, mode: 'glare' } },
   fx: {
-    lights: [[0.4, 0.43, 0.025, 0.55, [1, 0.88, 0.6], 0]],
-    swirl: [0.5, 0.495, 0.066, 0.35],
-    twinkle: [[0.43, 0.425, 0.14, 0.14]],
+    lights: [[glint[0], glint[1], 0.012, 0.5, [1, 0.88, 0.6], 0]],
+    swirl: [pupil.c[0], pupil.c[1], pupil.r * 0.95, 0.35],
+    twinkle: [[pupil.c[0] - pupil.r, pupil.c[1] - pupil.r, pupil.r * 2, pupil.r * 2]],
     twinkleP: [0.25, 0.9],
   },
-}
+})
+const eye = eyeScene('scenes/eye.webp', { c: [0.503, 0.497], r: 0.021 }, [0.462, 0.48])
+const eyePhone = eyeScene('scenes/eye-phone.webp', { c: [0.505, 0.487], r: 0.026 }, [0.462, 0.476])
 
 // the scholar's book, straight on: flat pages for The Codex to be printed on and turned
 const PAGE_L = [0.17, 0.105, 0.327, 0.755]
@@ -50,7 +54,7 @@ const book = {
   focus: [0.5, 0.48],
   shots: { spread: [0.135, 0.075, 0.73, 0.83], pageR: [0.49, 0.088, 0.35, 0.79] },
   surfaces: { spread: [PAGE_L[0], PAGE_L[1], PAGE_R[0] + PAGE_R[2] - PAGE_L[0], PAGE_L[3]], pageR: PAGE_R },
-  pages: { left: PAGE_L, right: PAGE_R },
+  pages: { leftSrc: 'scenes/book-leaf-l.webp', rightSrc: 'scenes/book-leaf-r.webp', hands: 'scenes/book-hands.webp' },
   portals: {},
   fx: {
     lights: [
@@ -71,7 +75,7 @@ const bookPhone = {
   focus: [0.485, 0.5],
   shots: {},
   surfaces: { page: PAGE_P },
-  pages: { left: PAGE_P, right: PAGE_P },
+  pages: { leftSrc: 'scenes/book-phone-leaf.webp', rightSrc: 'scenes/book-phone-leaf.webp', hands: 'scenes/book-phone-hands.webp' },
   portals: {},
   fx: {
     lights: [
@@ -124,7 +128,7 @@ const DESKTOP_SCENES = {
     portals: {
       book: { shape: 'circle', c: [0.498, 0.605], r: 0.135, mode: 'swap', align: { c: [0.4985, 0.48], r: 0.3635 } },
       // the monitor behind the scholar glitches and becomes the lab's own monitor, screen on screen
-      campaigns: { shape: 'rect', rect: [0.163, 0.465, 0.0895, 0.155], radius: 0.002, mode: 'glitch', alignRect: [0.133, 0.097, 0.2, 0.338] },
+      campaigns: { shape: 'rect', rect: [0.163, 0.465, 0.0895, 0.155], radius: 0.002, mode: 'glitch', alignRect: [0.133, 0.097, 0.298, 0.338] },
     },
     fx: {
       lights: [
@@ -148,9 +152,9 @@ const DESKTOP_SCENES = {
     w: 2048,
     h: 1152,
     focus: [0.5, 0.4],
-    shots: { screen: [0.124, 0.08, 0.316, 0.372] },
+    shots: { screen: [0.124, 0.08, 0.316, 0.372], glass: { cover: [0.133, 0.097, 0.298, 0.338] } },
     surfaces: { screen: [0.133, 0.097, 0.298, 0.338] },
-    portals: { eye: { shape: 'circle', c: [0.6125, 0.2154], r: 0.0055, mode: 'enhance', align: { c: [0.497, 0.5], r: 0.165 } } },
+    portals: { eye: { shape: 'circle', c: [0.61279, 0.215275], r: 0.0390625, mode: 'enhance', align: { c: [0.5, 0.5], r: 0.5 } } },
     fx: {
       lights: [
         [0.92, 0.15, 0.05, 0.22, COOL, 0],
@@ -229,6 +233,8 @@ const PHONE_SCENES = {
         poly: [[0.135, 0.443], [0.243, 0.443], [0.243, 0.453], [0.226, 0.468], [0.211, 0.484], [0.199, 0.499], [0.194, 0.506], [0.135, 0.506]],
         mode: 'glitch',
         alignRect: [0.258, 0.045, 0.486, 0.334],
+        // dive into the part of the glass the gown leaves clear
+        dive: [0.135, 0.443, 0.058, 0.063],
       },
     },
     fx: {
@@ -247,9 +253,9 @@ const PHONE_SCENES = {
     w: 1152,
     h: 2048,
     focus: [0.5, 0.45],
-    shots: { screen: [0.244, 0.036, 0.514, 0.352] },
+    shots: { screen: [0.244, 0.036, 0.514, 0.352], glass: { cover: [0.258, 0.045, 0.486, 0.334] } },
     surfaces: { screen: [0.258, 0.045, 0.486, 0.334] },
-    portals: { eye: { shape: 'circle', c: [0.594, 0.5747], r: 0.018, mode: 'enhance', align: { c: [0.497, 0.5], r: 0.165 } } },
+    portals: { eye: { shape: 'circle', c: [0.592015, 0.574705], r: 0.112847, mode: 'enhance', align: { c: [0.5, 0.5], r: 0.5 } } },
     fx: {
       lights: [
         [0.1, 0.03, 0.08, 0.22, COOL, 0],
@@ -260,7 +266,7 @@ const PHONE_SCENES = {
       ],
     },
   },
-  eye,
+  eye: eyePhone,
   book: bookPhone,
   astherion: {
     src: 'scenes/astherion-phone.webp',
@@ -299,8 +305,10 @@ const timeline = (bookShot) => [
   [2.74, 'arsenal', 'paper'],
   [2.83, 'arsenal', 'wide'],
   [2.86, 'arsenal', 'wide'],
-  // the monitor behind the scholar glitches and lands on the lab's own monitor, its case log
-  [3.0, 'campaigns', 'screen'],
+  // the monitor behind the scholar glitches into the lab's own monitor, edge to edge; the camera dives into
+  // the glass, then pulls back out of the lab's monitor as the case log boots up on it
+  [2.97, 'campaigns', 'glass'],
+  [3.06, 'campaigns', 'screen'],
   [3.62, 'campaigns', 'screen'],
   [3.74, 'campaigns', 'wide'],
   [3.8, 'campaigns', 'wide'],
@@ -317,7 +325,7 @@ const timeline = (bookShot) => [
 const surfaces = (bookShot, bookRect) => [
   { sel: '#chronicle .surface', scene: 'chronicle', rect: 'scroll', kref: 'scroll', read: [1.18, 1.74] },
   { sel: '#arsenal .surface', scene: 'book', rect: bookRect, kref: bookShot, book: { mode: bookShot === 'spread' ? 'spread' : 'single', read: [2.23, 2.65] } },
-  { sel: '#campaigns .surface', scene: 'campaigns', rect: 'screen', kref: 'screen', read: [3.04, 3.58] },
+  { sel: '#campaigns .surface', scene: 'campaigns', rect: 'screen', kref: 'screen', read: [3.08, 3.58], boot: true },
   { sel: '#astherion .surface', scene: 'astherion', rect: 'hud', kref: 'visor', read: [4.5, 4.95], when: [-1, 4.99] },
   { sel: '#frontier .surface', scene: 'astherion', void: true, read: [5.34, 5.85], when: [5.22, 99] },
 ]

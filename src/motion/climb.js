@@ -61,25 +61,6 @@ function storyMap() {
   }
 }
 
-// the portal's outline (a screen, or the part of it not hidden behind the scholar's gown) in a surface's own
-// coordinates, as a CSS clip; it opens out to the whole surface as the camera passes through the glass
-function clipToPortal(f, sx, sy, k, last) {
-  const p = f.portal
-  const cam = f.camAd
-  const open = smooth((f.t - 0.7) / 0.25)
-  const local = (x, y) => {
-    const [X, Y] = apply(cam, x, y)
-    return [(X - sx) / k, (Y - sy) / k]
-  }
-  const w = parseFloat(last.w) || 0
-  const h = parseFloat((last.w || '').split('x')[1]) || 0
-  if (p.poly && open === 0) return 'polygon(' + p.poly.map(([x, y]) => local(x, y).map((v) => v.toFixed(1) + 'px').join(' ')).join(', ') + ')'
-  const [x0, y0] = local(p.box[0], p.box[1])
-  const [x1, y1] = local(p.box[0] + p.box[2], p.box[1] + p.box[3])
-  const e = 1 - open
-  return `inset(${(y0 * e).toFixed(1)}px ${((w - x1) * e).toFixed(1)}px ${((h - y1) * e).toFixed(1)}px ${(x0 * e).toFixed(1)}px)`
-}
-
 function surfaceRunner(world, data) {
   const list = data.surfaces
     .map((s) => ({ ...s, el: $(s.sel), last: {} }))
@@ -90,7 +71,7 @@ function surfaceRunner(world, data) {
     s.el.classList.add('is-placed')
     if (s.book) {
       const sc = data.scenes[s.scene]
-      s.bookApi = createBook(s.el, { mode: s.book.mode, src: sc.src, pages: sc.pages })
+      s.bookApi = createBook(s.el, { mode: s.book.mode, pages: sc.pages })
     }
   })
   const set = (s, key, value, fn) => {
@@ -158,9 +139,8 @@ function surfaceRunner(world, data) {
           alpha = smooth((f.t - 0.6) / 0.35)
         }
         const ref = world.shotCam(s.scene, s.kref)
-        // screen to screen: the words boot up inside the monitor we are flying into, clipped to its glass
-        const booting = cam && f.b === s.scene && f.portal && f.portal.mode === 'glitch'
-        if (booting) alpha = smooth((f.t - 0.44) / 0.14) * window_(s, f.T)
+        // screen into screen: the words wait until the camera pulls back out of the new monitor
+        if (cam && f.b === s.scene && f.portal && f.portal.mode === 'glitch') alpha = 0
         else if (cam) {
           const k = cam.s / ref.s
           // in when the close-up arrives; out when the camera flies past it into a portal
@@ -168,7 +148,6 @@ function surfaceRunner(world, data) {
         }
         if (!cam || alpha < 0.002) {
           hide(s)
-          set(s, 'clip', '', (v) => (s.el.style.clipPath = v))
           continue
         }
         const r = sc.surfaces[s.rect]
@@ -177,15 +156,9 @@ function surfaceRunner(world, data) {
         size(s, r[2] * sc.w * ref.s, r[3] * sc.h * ref.s)
         const k = cam.s / ref.s
         const still = Math.abs(k - 1) < 0.003
-        let [sx, sy] = apply(cam, x, y)
-        let clip = ''
-        if (booting) {
-          // a few frames of jitter while the picture settles
-          const g = smooth((f.t - 0.4) / 0.08) * (1 - smooth((f.t - 0.56) / 0.08))
-          if (g > 0) sx += (Math.random() - 0.5) * 6 * g
-          clip = clipToPortal(f, sx, sy, k, s.last)
-        }
-        set(s, 'clip', clip, (v) => (s.el.style.clipPath = v))
+        const [sx, sy] = apply(cam, x, y)
+        // the case log flickers as it boots, while the camera is still pulling back to it
+        if (s.boot) set(s, 'boot', k > 1.02 && alpha < 0.98, (v) => s.el.classList.toggle('is-booting', v))
         const tr = still ? `translate(${Math.round(sx)}px, ${Math.round(sy)}px)` : `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) scale(${k.toFixed(4)})`
         set(s, 't', tr, (v) => (s.el.style.transform = v))
         show(s, alpha)
@@ -263,8 +236,13 @@ export function start(page) {
 
   let failures = 0
   let lastTick = 0
+  let held = null
   const frame = (now) => {
-    const target = story.T(window.scrollY)
+    // while a detail sheet is open the story holds still, even if the page underneath moves
+    const open = document.documentElement.classList.contains('panel-open')
+    if (open && held === null) held = shownT
+    if (!open) held = null
+    const target = held !== null ? held : story.T(window.scrollY)
     // the camera follows the scroll with a short, frame-rate independent glide
     // (window.__snapStory lets the screenshot scripts skip it)
     const dt = Math.min(64, lastTick ? now - lastTick : 16)

@@ -42,7 +42,7 @@ export const sections = {
 export const hall = {
   story: [
     'I spent years watching the gap between what’s possible in medical devices and what’s available to the people who actually need it.',
-    'At UT Southwestern I built automated research pipelines for cardiovascular and anesthesiology trials, and acquired data in the operating room during 30+ cardiac surgeries. I learned what medical-grade actually means: reproducibility, validation, accountability. I learned that physiological data is only valuable if you can extract signal from noise.',
+    'At UT Southwestern I built automated research pipelines for cardiovascular and anesthesiology trials, and acquired data in the operating room during 20+ cardiac surgeries. I learned what medical-grade actually means: reproducibility, validation, accountability. I learned that physiological data is only valuable if you can extract signal from noise.',
     'Then I realized: the wrist gave us heart rate. The finger gave us sleep. The largest, most information-rich surface of the body was still going unmeasured. So I taught myself what I didn’t know, embedded systems, sensor fusion, firmware and full-stack mobile, and built a prototype to prove it.',
     'The first prototype ran on an ESP32. The alpha hardware runs on a Nordic nRF52840 with 4 IMUs and 10 temperature probes, brought up over 21 logged bench runs. Bootstrapped. Alone. Now I’m building the platform that turns that data into AI.',
     'This is not a career. It is a campaign.',
@@ -112,7 +112,7 @@ export const firstLight = {
   role: 'Research Technician',
   dates: 'Mar 2025 to Jan 2026',
   paragraphs: [
-    'I acquired real-time hemodynamic data in the operating room during 30+ cardiac surgeries for a Phase 3 trial.',
+    'I acquired real-time hemodynamic data in the operating room during 20+ cardiac surgeries for a Phase 3 trial.',
     'Back at the desk I built the tools that made the data usable: MATLAB code that processes 200+ Epic records a day, and a MATLAB and Python pipeline that cut dataset turnaround from 4–8 hours to 1–2 hours.',
   ],
   tools: 'MATLAB, Python, clinical data acquisition',
@@ -152,10 +152,10 @@ export const patches = {
     shape: 'shield',
     emblem: 'pressure',
     name: 'UT Southwestern',
-    stat: '30+ cardiac surgeries',
+    stat: 'Collected data from 20+ cardiac surgeries',
     kicker: 'Research Technician, Mar 2025 to Jan 2026',
     facts: [
-      'Acquired real-time hemodynamic data in the operating room during 30+ cardiac surgeries for a Phase 3 trial.',
+      'Acquired real-time hemodynamic data in the operating room during 20+ cardiac surgeries for a Phase 3 trial.',
       'Built MATLAB tools that process 200+ Epic records a day and run automated EEG artifact detection across 50+ datasets, cutting manual review about 40%.',
       'Built a MATLAB and Python pipeline that cut dataset turnaround from 4–8 hours to 1–2 hours.',
       'Supported data acquisition and management across multiple research studies.',
