@@ -337,7 +337,6 @@ export default function HomePage() {
                     <h2 id="frontier-h" className="chapter__title">
                       {sections.frontier.title}
                     </h2>
-                    <p className="lead lead--big">{deepSpace.line}</p>
                     <div id="contact" className="contact">
                       <p>
                         <a className="mail" href={`mailto:${site.email}`}>

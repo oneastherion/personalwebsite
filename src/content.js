@@ -5,7 +5,7 @@ export const site = {
   fullName: 'Juan A. Gonzalez Flores',
   url: 'https://www.juangonzalezflores.com',
   email: 'juan.gonzalezflores101@gmail.com',
-  linkedin: 'https://www.linkedin.com/in/juangonzalezflores',
+  linkedin: 'https://www.linkedin.com/in/juangonzalez-flores',
   resume: '/juan-gonzalez-flores-resume.pdf',
   location: 'San Francisco Bay Area, CA',
   title: 'Juan Gonzalez Flores | Biomedical engineer and founder of Astherion',
@@ -44,7 +44,7 @@ export const hall = {
     'I spent years watching the gap between what’s possible in medical devices and what’s available to the people who actually need it.',
     'At UT Southwestern I built automated research pipelines for cardiovascular and anesthesiology trials, and acquired data in the operating room during 20+ cardiac surgeries. I learned what medical-grade actually means: reproducibility, validation, accountability. I learned that physiological data is only valuable if you can extract signal from noise.',
     'Then I realized: the wrist gave us heart rate. The finger gave us sleep. The largest, most information-rich surface of the body was still going unmeasured. So I taught myself what I didn’t know, embedded systems, sensor fusion, firmware and full-stack mobile, and built a prototype to prove it.',
-    'The first prototype ran on an ESP32. The alpha hardware runs on a Nordic nRF52840 with 4 IMUs and 10 temperature probes, brought up over 21 logged bench runs. Bootstrapped. Alone. Now I’m building the platform that turns that data into AI.',
+    'The first prototype ran on an ESP32. The alpha hardware runs on a Nordic nRF52840 with multiple IMUs and temperature probes, brought up over 21 logged bench runs. Bootstrapped. Alone. Now I’m building the platform that turns that data into AI.',
     'This is not a career. It is a campaign.',
   ],
   entries: [
@@ -137,7 +137,7 @@ export const orbit = {
   note: 'Incorporated Oct 2025',
   lead: 'Astherion is building a sensor-integrated performance garment. I’m the sole engineer across firmware, the iOS app and the backend.',
   outcomes: [
-    '4 IMUs and 10 temperature probes on an nRF52840 sensor hub.',
+    'Multiple IMUs and temperature probes on an nRF52840 sensor hub.',
     '21 logged bench runs to bring up the alpha hardware.',
     'Fault-tolerant firmware, with the companion iOS app and backend held to 9,206 passing tests.',
     'A 5-unit alpha batch is in build for a supervised pilot cohort.',
@@ -183,7 +183,7 @@ export const patches = {
     kicker: 'Founder and lead engineer, Jun 2025 to present',
     facts: [
       'Incorporated Oct 2025. I’m the sole engineer across firmware, the iOS app and the backend.',
-      'First prototype on an ESP32 with optical, motion and temperature sensing, then the sensor hub moved to a Nordic nRF52840 for alpha hardware with 4 IMUs and 10 temperature probes.',
+      'First prototype on an ESP32 with optical, motion and temperature sensing, then the sensor hub moved to a Nordic nRF52840 for alpha hardware with multiple IMUs and temperature probes.',
       'Brought up the alpha hardware over 21 logged bench runs.',
       'Fault-tolerant firmware (bounded I/O, sensor health monitoring, test-proven wire format), plus the companion iOS app and backend, held to 9,206 passing tests.',
       'A 5-unit alpha batch is in build for a supervised pilot cohort.',
@@ -223,7 +223,6 @@ export const patches = {
 }
 
 export const deepSpace = {
-  line: 'If you’re building sensing hardware, write to me.',
   footer: '© 2026 Juan Gonzalez Flores',
 }
 
@@ -250,8 +249,8 @@ export const astherionPage = {
     {
       n: 2,
       title: 'Alpha hardware',
-      text: 'I moved the sensor hub to a Nordic nRF52840. The alpha hardware carries 4 IMUs and 10 temperature probes.',
-      stat: { value: '4 + 10', unit: 'IMUs and temperature probes' },
+      text: 'I moved the sensor hub to a Nordic nRF52840. The alpha hardware carries multiple IMUs and temperature probes.',
+      stat: null,
     },
     {
       n: 3,
