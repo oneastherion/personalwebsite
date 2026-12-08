@@ -11,6 +11,7 @@ import { createName } from './name.js'
 import { createBook } from './book.js'
 import { DESKTOP, PHONE } from './sceneData.js'
 import { startParticles } from './particles.js'
+import { startEmbers } from './embers.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -236,6 +237,17 @@ export function start(page) {
 
   let failures = 0
   let lastTick = 0
+  // the original site's embers behind the name: full on the name, carried lightly into the knight's courtyard,
+  // gone for reading the scroll and burnt off by the flight into the sun
+  const emberCanvas = $('.embers')
+  const embers = emberCanvas ? startEmbers(emberCanvas) : null
+  const emberAlpha = (f) => {
+    if (f.a === 'intro') return f.b ? 1 - 0.55 * smooth(f.t) : 1
+    if (f.a === 'chronicle') return 0.45 * f.wide * (f.b ? 1 - smooth(f.t / 0.5) : 1)
+    return 0
+  }
+  // on larger screens the page-wide particle field takes over from the embers once we leave the courtyard
+  let lastField = -1
   let held = null
   const frame = (now) => {
     // while a detail sheet is open the story holds still, even if the page underneath moves
@@ -253,6 +265,14 @@ export function start(page) {
     world.draw(f, now)
     nameApi.update(f.camAd, f.b ? f.t : 0, f.a === 'intro')
     surfaces.update(f)
+    if (embers) embers.draw(now, emberAlpha(f))
+    if (pcanvas && field) {
+      const o = Math.round(smooth((shownT - 1.8) / 0.25) * 100) / 100
+      if (o !== lastField) {
+        lastField = o
+        pcanvas.style.opacity = String(o)
+      }
+    }
     const h = Math.round(smooth(shownT / 0.06) * 100) / 100
     if (h !== lastHero) {
       lastHero = h

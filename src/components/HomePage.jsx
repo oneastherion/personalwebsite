@@ -86,6 +86,7 @@ function Stage() {
       <canvas className="scene-canvas" />
       <canvas className="particles" />
       <div className="stage__shade" />
+      <canvas className="embers" />
       <Name />
     </div>
   );
