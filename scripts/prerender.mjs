@@ -1,11 +1,11 @@
 // Prerender: build the client, build the server entry, render every page into static HTML.
 import { build } from 'vite'
 import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, existsSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
+import { pathToFileURL, fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { site, astherionPage } from '../src/content.js'
 
-const root = path.resolve(import.meta.dirname, '..')
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
 
 await build({ root, logLevel: 'warn' })
