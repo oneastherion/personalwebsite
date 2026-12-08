@@ -72,6 +72,7 @@ export function createWorld(canvas, data, { name } = {}) {
       U[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(prog, info.name)
     }
     gl.uniform1i(U.uTex, 0)
+    gl.uniform1i(U.uVid, 1)
     blank = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, blank)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([14, 12, 10, 255]))
@@ -119,12 +120,91 @@ export function createWorld(canvas, data, { name } = {}) {
     const i = Math.max(0, order.indexOf(id))
     const keep = new Set(order.slice(Math.max(0, i - 1), i + 3))
     Object.keys(tex).forEach((k) => !keep.has(k) && release(k))
+    Object.keys(clips).forEach((k) => !keep.has(k) && dropClip(k))
+    ;[order[i], order[i + 1]].forEach((k) => k && clip(k))
     // nearest first
     ;[order[i], order[i + 1], order[i - 1], order[i + 2]].forEach((k, n) => k && setTimeout(() => keep.has(k) && around === id && load(k), n * 120))
   }
   const bind = (unit, id) => {
     gl.activeTexture(gl.TEXTURE0 + unit)
     gl.bindTexture(gl.TEXTURE_2D, tex[id]?.ready ? tex[id].t : blank)
+  }
+
+  // ---------------------------------------------------------------- living scenes
+  // A wide shot plays a short clip of its own still: the same frame, looping (its first and last frames are
+  // the still), so the scene breathes. The clip is lower resolution than the still, so as the camera moves in
+  // the sharp still takes over. Clips load only for the scenes around the camera and play only while seen.
+  const clips = {}
+  const clip = (id) => {
+    const sc = scenes[id]
+    if (!sc.video) return null
+    if (clips[id]) return clips[id]
+    const v = document.createElement('video')
+    v.muted = true
+    v.defaultMuted = true
+    v.setAttribute('muted', '')
+    v.setAttribute('playsinline', '')
+    v.playsInline = true
+    v.loop = true
+    v.preload = 'auto'
+    v.crossOrigin = 'anonymous'
+    v.src = sc.video
+    // iOS plays inline video reliably only when it is in the document; it stays invisible
+    v.setAttribute('aria-hidden', 'true')
+    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1'
+    document.body.appendChild(v)
+    const c = { v, t: gl.createTexture(), ready: false, fresh: false, shown: 0, playing: false }
+    gl.bindTexture(gl.TEXTURE_2D, c.t)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    const onFrame = () => {
+      c.fresh = true
+      if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(onFrame)
+    }
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(onFrame)
+    clips[id] = c
+    return c
+  }
+  const dropClip = (id) => {
+    const c = clips[id]
+    if (!c) return
+    c.v.pause()
+    c.v.removeAttribute('src')
+    c.v.load()
+    c.v.remove()
+    if (!gl.isContextLost()) gl.deleteTexture(c.t)
+    delete clips[id]
+  }
+  // upload the clip's newest frame; returns whether it has a picture to show
+  const clipFrame = (c) => {
+    const v = c.v
+    if (v.readyState < 2) return c.ready
+    if (!c.fresh && c.ready && v.requestVideoFrameCallback) return true
+    gl.activeTexture(gl.TEXTURE1)
+    gl.bindTexture(gl.TEXTURE_2D, c.t)
+    try {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v)
+      c.ready = true
+      c.fresh = false
+    } catch (e) {
+      return c.ready
+    }
+    return true
+  }
+  const playOnly = (ids) => {
+    Object.entries(clips).forEach(([id, c]) => {
+      const want = ids.includes(id)
+      if (want && !c.playing) {
+        c.playing = true
+        const p = c.v.play()
+        if (p && p.catch) p.catch(() => (c.playing = false))
+      } else if (!want && c.playing) {
+        c.playing = false
+        c.v.pause()
+      }
+    })
   }
 
   // a lost context (iOS reclaims GPU memory under pressure) is rebuilt when the browser gives it back
@@ -134,6 +214,7 @@ export function createWorld(canvas, data, { name } = {}) {
     lost = true
   })
   canvas.addEventListener('webglcontextrestored', () => {
+    Object.keys(clips).forEach(dropClip)
     tex = {}
     around = null
     setup()
@@ -370,8 +451,30 @@ export function createWorld(canvas, data, { name } = {}) {
     gl.uniform2fv(U.uTwinkleP, fx.twinkleP || [0.6, 0])
     gl.uniform4fv(U.uSwirl, fx.swirl || [0, 0, 0, 0])
   }
+  // how much of a scene's clip shows under a camera: all of it on the wide shot (and smaller, inside a
+  // portal), none once the camera is 60% closer than the wide shot
+  const vidMix = (id, cam) => {
+    const c = clips[id]
+    if (!c) return 0
+    const k = cam.s / shotCam(id, 'wide').s
+    const want = 1 - smooth((k - 1.12) / 0.5)
+    if (want <= 0) return 0
+    if (!clipFrame(c)) return 0
+    // ease in the first time it has a picture
+    c.shown = Math.min(1, c.shown + 0.06)
+    return want * c.shown
+  }
   const setScene = (id, cam) => {
     const sc = scenes[id]
+    const mix = vidMix(id, cam)
+    gl.uniform1f(U.uVidMix, mix)
+    if (mix > 0) {
+      // the clip covers the still with a sliver trimmed off its longer side
+      const r = sc.w >= sc.h ? [0.00781, 0, 0.98438, 1] : [0, 0.00781, 1, 0.98438]
+      gl.uniform4f(U.uVidRect, r[0], r[1], r[2], r[3])
+      gl.activeTexture(gl.TEXTURE1)
+      gl.bindTexture(gl.TEXTURE_2D, clips[id].t)
+    }
     gl.uniform1i(U.uIntro, sc.intro ? 1 : 0)
     gl.uniform2f(U.uSize, sc.w || 1, sc.h || 1)
     gl.uniform3f(U.uCam, cam.s, cam.tx, cam.ty)
@@ -388,6 +491,7 @@ export function createWorld(canvas, data, { name } = {}) {
     if (lost) return
     pace(now)
     retain(f.a)
+    playOnly(document.hidden ? [] : [f.a, f.b].filter(Boolean))
     size()
     gl.viewport(0, 0, canvas.width, canvas.height)
     gl.uniform2f(U.uRes, canvas.width, canvas.height)

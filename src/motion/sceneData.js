@@ -7,6 +7,7 @@
 //     powers on), enhance (resolve into a matching close-up; align pins the close-up's own circle to c, r),
 //     glare (a burst out of the pupil). A scene inside another (the book) is left by playing its portal back.
 //   void:     the black hole that grows to frame the last words: centre, shadow radius, [T start, T full]
+//   video:    a looping clip of the same frame for the wide shot (its first and last frames are the still)
 //   fx:       ambient life
 //     lights  [x, y, radius, strength, rgb, kind] kind 0 breathe, 1 torch flicker, 2 screen
 //     waves   [x, y, w, h, ampX, ampY, frequency, speed] cloth and flags
@@ -90,6 +91,7 @@ const DESKTOP_SCENES = {
   intro,
   chronicle: {
     src: 'scenes/chronicle.webp',
+    video: 'scenes/chronicle.mp4',
     w: 2048,
     h: 1152,
     focus: [0.5, 0.45],
@@ -120,6 +122,7 @@ const DESKTOP_SCENES = {
   },
   arsenal: {
     src: 'scenes/arsenal.webp',
+    video: 'scenes/arsenal.mp4',
     w: 2048,
     h: 1152,
     focus: [0.5, 0.52],
@@ -149,6 +152,7 @@ const DESKTOP_SCENES = {
   },
   campaigns: {
     src: 'scenes/campaigns.webp',
+    video: 'scenes/campaigns.mp4',
     w: 2048,
     h: 1152,
     focus: [0.5, 0.4],
@@ -170,6 +174,7 @@ const DESKTOP_SCENES = {
   book,
   astherion: {
     src: 'scenes/astherion.webp',
+    video: 'scenes/astherion.mp4',
     w: 2048,
     h: 1152,
     focus: [0.5, 0.42],
@@ -193,6 +198,7 @@ const PHONE_SCENES = {
   intro,
   chronicle: {
     src: 'scenes/chronicle-phone.webp',
+    video: 'scenes/chronicle-phone.mp4',
     w: 1152,
     h: 2048,
     focus: [0.5, 0.45],
@@ -219,6 +225,7 @@ const PHONE_SCENES = {
   },
   arsenal: {
     src: 'scenes/arsenal-phone.webp',
+    video: 'scenes/arsenal-phone.mp4',
     w: 1152,
     h: 2048,
     focus: [0.5, 0.5],
@@ -250,6 +257,7 @@ const PHONE_SCENES = {
   },
   campaigns: {
     src: 'scenes/campaigns-phone.webp',
+    video: 'scenes/campaigns-phone.mp4',
     w: 1152,
     h: 2048,
     focus: [0.5, 0.45],
@@ -270,6 +278,7 @@ const PHONE_SCENES = {
   book: bookPhone,
   astherion: {
     src: 'scenes/astherion-phone.webp',
+    video: 'scenes/astherion-phone.mp4',
     w: 1152,
     h: 2048,
     focus: [0.5, 0.42],

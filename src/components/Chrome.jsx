@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { chapters, site } from '../content.js'
 
+// set at build time: true once public/juan-gonzalez-flores-resume.pdf exists
+const HAS_RESUME = typeof __HAS_RESUME__ !== 'undefined' && __HAS_RESUME__
+
 export function Sky() {
   return (
     <div className="sky" aria-hidden="true">
@@ -37,9 +40,11 @@ export function Cluster({ altitude = '0 m' }) {
       </span>
       <nav className="cluster__links" aria-label="Contact">
         <a href={`mailto:${site.email}`}>Email</a>
-        <a href={site.resume} download>
-          Resume
-        </a>
+        {HAS_RESUME && (
+          <a href={site.resume} download>
+            Resume
+          </a>
+        )}
         <a href={site.linkedin} target="_blank" rel="noopener noreferrer">
           LinkedIn
         </a>
@@ -75,9 +80,11 @@ export function Rail() {
 export function Ctas({ className = '' }) {
   return (
     <p className={`ctas ${className}`}>
-      <a className="btn btn--solid" href={site.resume} download>
-        Download resume
-      </a>
+      {HAS_RESUME && (
+        <a className="btn btn--solid" href={site.resume} download>
+          Download resume
+        </a>
+      )}
       <a className="btn" href={`mailto:${site.email}`}>
         Email me
       </a>

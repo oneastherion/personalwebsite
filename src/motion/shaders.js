@@ -29,6 +29,9 @@ uniform int uPass;
 // this pass's scene
 uniform int uIntro;
 uniform sampler2D uTex;
+uniform sampler2D uVid;      // the scene's living version: a looping clip of the same frame
+uniform float uVidMix;       // how much of the clip shows (wide shots); the sharp still takes over close up
+uniform vec4 uVidRect;       // the part of the still the clip's frame covers: x, y, w, h
 uniform vec2 uSize;      // image px
 uniform vec3 uCam;       // image px -> css px: s, tx, ty
 uniform float uCamSY;    // vertical scale (equal to s except while one screen is stretched onto another)
@@ -90,7 +93,7 @@ vec2 sceneUv(vec2 p) {
   vec2 q = (p - uCam.yz) / vec2(uCam.x, uCamSY);
   vec2 uv = q / uSize;
   for (int i = 0; i < 4; i++) {
-    if (i >= uWaves) break;
+    if (i >= uWaves || uVidMix > 0.5) break;
     vec4 r = uWave[i]; vec4 w = uWaveP[i];
     vec2 lo = r.xy; vec2 hi = r.xy + r.zw;
     float m = smoothstep(lo.x, lo.x + r.z * 0.2, uv.x) * smoothstep(hi.x, hi.x - r.z * 0.2, uv.x)
@@ -179,7 +182,14 @@ vec3 sceneAt(vec2 p) {
   if (uIntro == 1) return introAt(p);
   vec2 pl = lens(p);
   vec2 uv = sceneUv(pl);
-  vec3 col = ambient(texture(uTex, uv).rgb, uv);
+  vec3 base = texture(uTex, uv).rgb;
+  if (uVidMix > 0.0) {
+    vec2 vu = (uv - uVidRect.xy) / uVidRect.zw;
+    vec2 vo = max(-vu, vu - 1.0);
+    float inClip = 1.0 - smoothstep(-0.01, 0.0, max(vo.x, vo.y));
+    base = mix(base, texture(uVid, clamp(vu, 0.0, 1.0)).rgb, uVidMix * inClip);
+  }
+  vec3 col = ambient(base, uv);
   col = mix(col, edge(uv), outside(uv));
   return voidAt(col, p);
 }
